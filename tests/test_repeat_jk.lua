@@ -1,0 +1,65 @@
+local new_set = MiniTest.new_set
+local eq = MiniTest.expect.equality
+
+local rule = require("sensei.rules.repeat_jk")
+local opts = { threshold = 4, idle_ms = 1000 }
+
+-- Feed a string of keys, 10ms apart, and collect all results.
+local function run(keys, start_ms, state)
+  state = state or rule.new_state()
+  local out, t = {}, start_ms or 0
+  for i = 1, #keys do
+    t = t + 10
+    local r = rule.feed(state, keys:sub(i, i), t, opts)
+    if r then
+      table.insert(out, r)
+    end
+  end
+  return out, state, t
+end
+
+local T = new_set()
+
+T["fires for a run of 5 j when it ends"] = function()
+  eq(run("jjjjjl"), { { key = "j", count = 5 } })
+end
+
+T["does not fire for a run of 3"] = function()
+  eq(run("jjjl"), {})
+end
+
+T["does not fire before the run ends"] = function()
+  eq(run("jjjjj"), {})
+end
+
+T["count prefix does not count"] = function()
+  eq(run("5jl"), {})
+  -- only the j after the digit is consumed; the next four are a real run
+  eq(run("5jjjjjl"), { { key = "j", count = 4 } })
+  eq(run("12jjl"), {})
+end
+
+T["jjjjjkkk fires once for j"] = function()
+  eq(run("jjjjjkkkl"), { { key = "j", count = 5 } })
+end
+
+T["kkkkk fires for k"] = function()
+  eq(run("kkkkkx"), { { key = "k", count = 5 } })
+end
+
+T["idle gap ends the run"] = function()
+  local out, state, t = run("jjjjj")
+  eq(out, {})
+  local r = rule.feed(state, "j", t + 5000, opts)
+  eq(r, { key = "j", count = 5 })
+  -- the new j starts a fresh run of 1
+  eq(state.len, 1)
+end
+
+T["idle gap splits runs below threshold"] = function()
+  local _, state, t = run("jjj")
+  eq(rule.feed(state, "j", t + 5000, opts), nil)
+  eq(run("jj", t + 5000, state), {})
+end
+
+return T

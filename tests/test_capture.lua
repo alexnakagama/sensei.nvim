@@ -1,0 +1,68 @@
+local new_set = MiniTest.new_set
+local eq = MiniTest.expect.equality
+
+local child = MiniTest.new_child_neovim()
+
+local function msgs()
+  return child.lua_get("_G.msgs")
+end
+
+local T = new_set({
+  hooks = {
+    pre_case = function()
+      child.restart({ "-u", "tests/minimal_init.lua" })
+      child.lua([[
+        _G.msgs = {}
+        vim.notify = function(m) table.insert(_G.msgs, m) end
+        require("sensei").setup()
+      ]])
+      child.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" })
+    end,
+    post_case = function()
+      child.stop()
+    end,
+  },
+})
+
+T["jjjjjl gives exactly one hint"] = function()
+  child.type_keys("jjjjjl")
+  vim.loop.sleep(50)
+  child.lua("vim.wait(100)")
+  local m = msgs()
+  eq(#m, 1)
+  eq(m[1]:find("try 5j", 1, true) ~= nil, true)
+end
+
+T["5j does not fire"] = function()
+  child.type_keys("5jl")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
+T["djjj does not fire"] = function()
+  child.type_keys("djjjl")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
+T["visual jjjjj does not fire"] = function()
+  child.type_keys("vjjjjj", "<Esc>")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
+T["same run again within cooldown is silent"] = function()
+  child.type_keys("jjjjjl")
+  child.type_keys("gg", "jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+end
+
+T["remapped j (gj) still counts"] = function()
+  child.lua("vim.keymap.set('n', 'j', 'gj')")
+  child.type_keys("jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+end
+
+return T

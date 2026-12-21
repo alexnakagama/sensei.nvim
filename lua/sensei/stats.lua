@@ -206,7 +206,7 @@ function M.render(data)
     return lines
   end
 
-  vim.list_extend(lines, { "", "Top keys" })
+  vim.list_extend(lines, { "", "Top commands" })
   for i, entry in ipairs(sorted(data.keys)) do
     if i > TOP_KEYS then
       break

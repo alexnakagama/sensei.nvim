@@ -3,6 +3,16 @@ local eq = MiniTest.expect.equality
 
 local rule = require("sensei.rules.repeat_jk")
 local opts = { threshold = 4, idle_ms = 1000 }
+local parser = require("sensei.parser")
+local keys_state = parser.new_state()
+
+-- Feed one Normal-mode key to the rule, once it completes a command.
+local function press(state, key, now_ms)
+  local cmd = parser.feed(keys_state, key, "n", false)
+  if cmd then
+    return rule.feed(state, cmd, now_ms, opts)
+  end
+end
 
 -- Feed a string of keys, 10ms apart, and collect all results.
 local function run(keys, start_ms, state)
@@ -10,7 +20,7 @@ local function run(keys, start_ms, state)
   local out, t = {}, start_ms or 0
   for i = 1, #keys do
     t = t + 10
-    local r = rule.feed(state, keys:sub(i, i), t, opts)
+    local r = press(state, keys:sub(i, i), t)
     if r then
       table.insert(out, r)
     end
@@ -50,7 +60,7 @@ end
 T["idle gap ends the run"] = function()
   local out, state, t = run("jjjjj")
   eq(out, {})
-  local r = rule.feed(state, "j", t + 5000, opts)
+  local r = press(state, "j", t + 5000)
   eq(r, { key = "j", count = 5 })
   -- the new j starts a fresh run of 1
   eq(state.len, 1)
@@ -58,7 +68,7 @@ end
 
 T["idle gap splits runs below threshold"] = function()
   local _, state, t = run("jjj")
-  eq(rule.feed(state, "j", t + 5000, opts), nil)
+  eq(press(state, "j", t + 5000), nil)
   eq(run("jj", t + 5000, state), {})
 end
 

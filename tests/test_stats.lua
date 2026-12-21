@@ -150,7 +150,7 @@ T["render lists top keys, hints and count usage"] = function()
   eq(stats.render(data), {
     "sensei stats since 2026-03-05",
     "",
-    "Top keys",
+    "Top commands",
     "  j  8",
     "  x  2",
     "  <Esc>  1",

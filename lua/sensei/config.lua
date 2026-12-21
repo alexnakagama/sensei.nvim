@@ -15,7 +15,7 @@ M.defaults = {
   idle_ms = 1000,
   cooldown_ms = 10000,
   stats = true,
-  rules = { repeat_jk = true, repeat_hl = true, sequences = true },
+  rules = { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true },
 }
 
 ---@type sensei.Config

@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Command parser and `repeat_cmd` rule
 **Goal:** Turn typed keys into whole commands (`3dw`, `fx`, `diw`) so rules can see operators, then add hints for repeated `dd`, `dw`, `x`, `w`, `fx`.
 **ADRs:** builds on `docs/decisions/0002`, `0003`, `0005`; new one is 0006 (task 7).

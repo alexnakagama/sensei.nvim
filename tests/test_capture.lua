@@ -90,6 +90,45 @@ local function snap()
   return child.lua_get("require('sensei.stats').snapshot()")
 end
 
+T["dwdwdwdw gives one hint"] = function()
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { "one two three four five six" })
+  child.type_keys("dwdwdwdwl")
+  child.lua("vim.wait(100)")
+  local m = msgs()
+  eq(#m, 1)
+  eq(m[1]:find("try 4dw, or dw then . to repeat", 1, true) ~= nil, true)
+end
+
+T["the argument of f is not a motion"] = function()
+  child.type_keys("fjjjjl")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+  eq(snap().keys.j, 3)
+end
+
+T["rx does not break the next run"] = function()
+  child.type_keys("rxjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+  eq(snap().hints, { repeat_j = 1 })
+end
+
+T["dw is counted as one command"] = function()
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { "one two three" })
+  child.type_keys("dw")
+  local s = snap()
+  eq(s.keys.dw, 1)
+  eq(s.keys.d, nil)
+  eq(s.keys.w, nil)
+end
+
+T["q that stops a recording takes no argument"] = function()
+  child.type_keys("qaq", "jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+  eq(snap().keys.q, 2)
+end
+
 T["stats count keys and count-prefixed keys"] = function()
   child.type_keys("jj5jx")
   local s = snap()

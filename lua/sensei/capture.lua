@@ -1,4 +1,5 @@
 local config = require("sensei.config")
+local parser = require("sensei.parser")
 local rules = require("sensei.rules")
 local stats = require("sensei.stats")
 local suggest = require("sensei.suggest")
@@ -11,8 +12,7 @@ local ns = vim.api.nvim_create_namespace("sensei_capture")
 local attached = false
 local errors = 0
 local states = {}
--- True while count digits were typed and no command key has consumed them yet.
-local pending_count = false
+local parser_state = parser.new_state()
 
 local function build_states()
   states = {}
@@ -32,26 +32,28 @@ local function handle(typed)
   if typed == nil or typed == "" then
     return
   end
-  if vim.api.nvim_get_mode().mode ~= "n" then
-    pending_count = false
+  local mode = vim.api.nvim_get_mode().mode
+  if not parser.accepts(parser_state, mode) then
+    parser.reset(parser_state)
     for i, rule in ipairs(rules) do
       rule.reset(states[i])
     end
     return
   end
+  -- Only `q` depends on whether a macro is being recorded.
+  local recording = typed == "q" and vim.fn.reg_recording() ~= ""
+  local cmd = parser.feed(parser_state, typed, mode, recording)
+  if not cmd then
+    return
+  end
   local opts = config.options
   if opts.stats then
-    if typed:match("^%d$") and (typed ~= "0" or pending_count) then
-      pending_count = true
-    else
-      stats.record(typed, pending_count)
-      pending_count = false
-    end
+    stats.record(cmd.id, cmd.counted)
   end
   local now = now_ms()
   for i, rule in ipairs(rules) do
     if opts.rules[rule.id] ~= false then
-      local result = rule.feed(states[i], typed, now, opts)
+      local result = rule.feed(states[i], cmd, now, opts)
       if result then
         suggest.emit(rule.hint_id(result), rule.format(result))
       end
@@ -65,7 +67,7 @@ function M.attach()
   end
   attached = true
   errors = 0
-  pending_count = false
+  parser.reset(parser_state)
   build_states()
   vim.on_key(function(_, typed)
     local ok = pcall(handle, typed)

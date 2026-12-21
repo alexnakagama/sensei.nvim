@@ -3,12 +3,22 @@ local eq = MiniTest.expect.equality
 
 local rule = require("sensei.rules.sequences")
 local opts = { idle_ms = 1000 }
+local parser = require("sensei.parser")
+local keys_state = parser.new_state()
+
+-- Feed one Normal-mode key to the rule, once it completes a command.
+local function press(state, key, now_ms)
+  local cmd = parser.feed(keys_state, key, "n", false)
+  if cmd then
+    return rule.feed(state, cmd, now_ms, opts)
+  end
+end
 
 ---Feed `keys` into `state`, 10ms apart, collecting the results.
 local function feed(state, keys, out)
   out = out or {}
   for i = 1, #keys do
-    local r = rule.feed(state, keys:sub(i, i), state.last_ms + 10, opts)
+    local r = press(state, keys:sub(i, i), state.last_ms + 10)
     if r then
       table.insert(out, r.keys)
     end
@@ -44,7 +54,7 @@ T["tally is kept across reset"] = function()
   eq(out, { "$a" })
 end
 
-for _, keys in ipairs({ "fxi", '"xi', "3$a", "10$a", "hhhx", vim.keycode("<C-w>") .. "hx" }) do
+for _, keys in ipairs({ "fxi", '"xi', "3$a", "$3a", "10$a", "hhhx", vim.keycode("<C-w>") .. "hx" }) do
   T[vim.fn.keytrans(keys) .. " is silent"] = function()
     eq(run(keys:rep(3)), {})
   end
@@ -57,8 +67,8 @@ end
 T["keys further apart than idle_ms are silent"] = function()
   local state = rule.new_state()
   for i = 1, 3 do
-    eq(rule.feed(state, "$", i * 5000, opts), nil)
-    eq(rule.feed(state, "a", i * 5000 + 1001, opts), nil)
+    eq(press(state, "$", i * 5000), nil)
+    eq(press(state, "a", i * 5000 + 1001), nil)
   end
 end
 

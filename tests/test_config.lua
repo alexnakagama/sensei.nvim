@@ -50,9 +50,9 @@ T["rejects out-of-range numbers"] = function()
 end
 
 T["rules default to enabled and can be toggled off"] = function()
-  eq(config.defaults.rules, { repeat_jk = true, repeat_hl = true, sequences = true })
+  eq(config.defaults.rules, { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true })
   local o = config.setup({ rules = { repeat_hl = false } })
-  eq(o.rules, { repeat_jk = true, repeat_hl = false, sequences = true })
+  eq(o.rules, { repeat_jk = true, repeat_hl = false, sequences = true, repeat_cmd = true })
   eq(#notes, 0)
 end
 

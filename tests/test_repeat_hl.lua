@@ -3,12 +3,22 @@ local eq = MiniTest.expect.equality
 
 local rule = require("sensei.rules.repeat_hl")
 local opts = { threshold = 4, idle_ms = 1000 }
+local parser = require("sensei.parser")
+local keys_state = parser.new_state()
+
+-- Feed one Normal-mode key to the rule, once it completes a command.
+local function press(state, key, now_ms)
+  local cmd = parser.feed(keys_state, key, "n", false)
+  if cmd then
+    return rule.feed(state, cmd, now_ms, opts)
+  end
+end
 
 local function run(keys)
   local state, out, t = rule.new_state(), {}, 0
   for i = 1, #keys do
     t = t + 10
-    local r = rule.feed(state, keys:sub(i, i), t, opts)
+    local r = press(state, keys:sub(i, i), t)
     if r then
       table.insert(out, r)
     end

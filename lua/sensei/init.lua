@@ -1,5 +1,6 @@
 local config = require("sensei.config")
 local capture = require("sensei.capture")
+local jump = require("sensei.jump")
 local stats = require("sensei.stats")
 
 local M = {}
@@ -8,6 +9,7 @@ local M = {}
 ---@param opts? table
 function M.setup(opts)
   config.setup(opts)
+  jump.reset()
   if config.options.enabled then
     capture.attach()
     if config.options.stats then

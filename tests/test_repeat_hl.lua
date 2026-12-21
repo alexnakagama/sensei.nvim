@@ -49,6 +49,10 @@ T["format"] = function()
   eq(rule.format({ key = "h", count = 5 }), "try b or F{char} instead of hhhhh")
 end
 
+T["format names a jump plugin"] = function()
+  eq(rule.format({ key = "l", count = 8 }, "leap"), "try w/e or f{char} or leap instead of llllllll")
+end
+
 T["hint id is per key"] = function()
   eq(rule.hint_id({ key = "l", count = 6 }), "repeat_l")
 end

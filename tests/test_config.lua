@@ -94,4 +94,19 @@ T["bad adaptive or gap_ms warns and falls back"] = function()
   eq(#notes, 3)
 end
 
+T["jump options have defaults and can be set"] = function()
+  local o = config.setup({})
+  eq({ o.jump, o.jump_threshold }, { true, 8 })
+  o = config.setup({ jump = false, jump_threshold = 12 })
+  eq({ o.jump, o.jump_threshold }, { false, 12 })
+  eq(#notes, 0)
+end
+
+T["bad jump options warn and fall back"] = function()
+  eq(config.setup({ jump = "yes" }), config.defaults)
+  eq(config.setup({ jump_threshold = -1 }), config.defaults)
+  eq(config.setup({ jump_threshold = 1.5 }), config.defaults)
+  eq(#notes, 3)
+end
+
 return T

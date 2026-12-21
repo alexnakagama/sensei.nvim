@@ -20,7 +20,7 @@ end
 
 ---Show a hint, at most once per cooldown per rule and once per gap overall.
 ---@param rule_id string
----@param msg string
+---@param msg string|fun(): string a function is only called for a shown hint
 ---@param scale? integer cooldown multiplier
 ---@return boolean emitted
 function M.emit(rule_id, msg, scale)
@@ -38,7 +38,8 @@ function M.emit(rule_id, msg, scale)
     stats.hint(rule_id)
   end
   vim.schedule(function()
-    vim.notify("[sensei] " .. msg, vim.log.levels.INFO)
+    local text = type(msg) == "function" and msg() or msg
+    vim.notify("[sensei] " .. text, vim.log.levels.INFO)
   end)
   return true
 end

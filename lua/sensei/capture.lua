@@ -1,4 +1,5 @@
 local config = require("sensei.config")
+local jump = require("sensei.jump")
 local parser = require("sensei.parser")
 local progress = require("sensei.progress")
 local rules = require("sensei.rules")
@@ -26,6 +27,17 @@ build_states()
 
 local function now_ms()
   return vim.uv.hrtime() / 1e6
+end
+
+---A rule that can name a jump plugin gets a function, so the lookup runs only
+---for a shown hint and outside the key path.
+local function message(rule, result, opts)
+  if not rule.jump then
+    return rule.format(result)
+  end
+  return function()
+    return rule.format(result, jump.phrase(result.count, opts))
+  end
 end
 
 local function handle(typed)
@@ -66,7 +78,7 @@ local function handle(typed)
           scale = progress.miss(id)
         end
         if scale then
-          suggest.emit(id, rule.format(result), scale)
+          suggest.emit(id, message(rule, result, opts), scale)
         end
       end
     end

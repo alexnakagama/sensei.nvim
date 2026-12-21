@@ -9,6 +9,8 @@ local M = {}
 ---@field adaptive boolean  show a hint less as its better command is adopted
 ---@field gap_ms integer    minimum time between any two hints
 ---@field rules table<string, boolean> enable/disable built-in rules by id
+---@field jump boolean      name an installed jump plugin in long `jjjj`-style hints
+---@field jump_threshold integer minimum run length that names it
 
 ---@type sensei.Config
 M.defaults = {
@@ -19,6 +21,8 @@ M.defaults = {
   stats = true,
   adaptive = true,
   gap_ms = 5000,
+  jump = true,
+  jump_threshold = 8,
   rules = { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true },
 }
 
@@ -38,12 +42,13 @@ local function check(opts)
   validate("enabled", opts.enabled, "boolean")
   validate("stats", opts.stats, "boolean")
   validate("adaptive", opts.adaptive, "boolean")
-  for _, key in ipairs({ "threshold", "idle_ms", "cooldown_ms", "gap_ms" }) do
+  for _, key in ipairs({ "threshold", "idle_ms", "cooldown_ms", "gap_ms", "jump_threshold" }) do
     validate(key, opts[key], "number")
     if opts[key] < 0 or opts[key] ~= math.floor(opts[key]) then
       error(key .. ": expected a non-negative integer, got " .. tostring(opts[key]), 0)
     end
   end
+  validate("jump", opts.jump, "boolean")
   validate("rules", opts.rules, "table")
   local known = {}
   for _, rule in ipairs(require("sensei.rules")) do

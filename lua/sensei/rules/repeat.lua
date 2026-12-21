@@ -16,7 +16,8 @@ local M = {}
 ---@field new_state fun(): table
 ---@field reset fun(state: table)
 ---@field feed fun(state: table, cmd: sensei.Command, now_ms: number, opts?: table): table|nil  copy, don't keep `cmd`
----@field format fun(result: table): string
+---@field format fun(result: table, jump?: string): string  `jump` names a jump plugin
+---@field jump? boolean  the hint can name a jump plugin
 ---@field hint_id fun(result: table): string  cooldown and stats id of a result
 
 local DEFAULTS = { threshold = 4, idle_ms = 1000 }
@@ -33,7 +34,7 @@ end
 
 ---@param id string
 ---@param watch string[]|fun(cmd: sensei.Command): boolean  commands whose repetition this rule watches
----@param format fun(result: sensei.RepeatResult): string
+---@param format fun(result: sensei.RepeatResult, jump?: string): string
 ---@return sensei.Rule
 function M.new(id, watch, format)
   if type(watch) ~= "function" then

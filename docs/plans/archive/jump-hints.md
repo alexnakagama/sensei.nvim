@@ -1,3 +1,4 @@
+Status: done 2026-12-21
 # Jump-plugin hints
 **Goal:** when a `j`/`k`/`h`/`l` run of 8+ ends and a jump plugin is installed, the hint also names it: `try 12j or flash (s) instead of jjjj…`. Without a plugin, hints stay byte-identical.   **ADR:** 0008 (written last)
 ## Decisions

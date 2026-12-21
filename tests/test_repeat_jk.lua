@@ -84,4 +84,8 @@ T["format"] = function()
   eq(rule.format({ key = "j", count = 5 }), "try 5j instead of jjjjj")
 end
 
+T["format names a jump plugin"] = function()
+  eq(rule.format({ key = "j", count = 9 }, "flash (s)"), "try 9j or flash (s) instead of jjjjjjjjj")
+end
+
 return T

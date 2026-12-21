@@ -232,4 +232,39 @@ T["the stats view shows progress"] = function()
   eq(text:find("Progress\n  j -> {n}j  0%\n\nWork on next: j -> {n}j", 1, true) ~= nil, true)
 end
 
+local function fake_flash()
+  child.lua([[
+    package.loaded.flash = {}
+    vim.keymap.set("n", "s", function() end, { desc = "Flash" })
+  ]])
+end
+
+local function run_j(count)
+  child.type_keys(string.rep("j", count), "l")
+  child.lua("vim.wait(100)")
+  local m = msgs()
+  eq(#m, 1)
+  return m[1]
+end
+
+T["a long run names the jump plugin"] = function()
+  fake_flash()
+  eq(run_j(9):find("try 9j or flash (s) instead of", 1, true) ~= nil, true)
+end
+
+T["a short run does not name the jump plugin"] = function()
+  fake_flash()
+  eq(run_j(5):find("flash", 1, true), nil)
+end
+
+T["without a jump plugin the hint is unchanged"] = function()
+  eq(run_j(9), "[sensei] try 9j instead of jjjjjjjjj")
+end
+
+T["jump = false leaves the hint unchanged"] = function()
+  child.lua("require('sensei').setup({ jump = false })")
+  fake_flash()
+  eq(run_j(9), "[sensei] try 9j instead of jjjjjjjjj")
+end
+
 return T

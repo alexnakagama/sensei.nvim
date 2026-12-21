@@ -34,6 +34,22 @@ T["emits a prefixed INFO message"] = function()
   eq(notes, { { msg = "[sensei] try 5j", level = vim.log.levels.INFO } })
 end
 
+T["calls a message function only for a shown hint, after emit returns"] = function()
+  local calls = 0
+  local function msg()
+    calls = calls + 1
+    return "try 9j"
+  end
+  eq(suggest.emit("jk", msg), true)
+  eq(calls, 0)
+  eq(suggest.emit("jk", msg), false)
+  vim.wait(100, function()
+    return #notes > 0
+  end)
+  eq(calls, 1)
+  eq(notes, { { msg = "[sensei] try 9j", level = vim.log.levels.INFO } })
+end
+
 T["drops a second message inside the cooldown"] = function()
   eq(suggest.emit("jk", "a"), true)
   now = now + 5000

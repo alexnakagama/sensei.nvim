@@ -6,6 +6,8 @@ local M = {}
 ---@field idle_ms integer    a run ends after this much idle time
 ---@field cooldown_ms integer minimum time between hints of the same rule
 ---@field stats boolean     count keys and hints, persisted across sessions
+---@field adaptive boolean  show a hint less as its better command is adopted
+---@field gap_ms integer    minimum time between any two hints
 ---@field rules table<string, boolean> enable/disable built-in rules by id
 
 ---@type sensei.Config
@@ -15,6 +17,8 @@ M.defaults = {
   idle_ms = 1000,
   cooldown_ms = 10000,
   stats = true,
+  adaptive = true,
+  gap_ms = 5000,
   rules = { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true },
 }
 
@@ -33,7 +37,8 @@ end
 local function check(opts)
   validate("enabled", opts.enabled, "boolean")
   validate("stats", opts.stats, "boolean")
-  for _, key in ipairs({ "threshold", "idle_ms", "cooldown_ms" }) do
+  validate("adaptive", opts.adaptive, "boolean")
+  for _, key in ipairs({ "threshold", "idle_ms", "cooldown_ms", "gap_ms" }) do
     validate(key, opts[key], "number")
     if opts[key] < 0 or opts[key] ~= math.floor(opts[key]) then
       error(key .. ": expected a non-negative integer, got " .. tostring(opts[key]), 0)

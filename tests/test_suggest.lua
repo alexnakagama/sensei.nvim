@@ -53,6 +53,7 @@ T["emits again after the cooldown"] = function()
 end
 
 T["cooldown is per rule"] = function()
+  config.setup({ cooldown_ms = 10000, gap_ms = 0 })
   suggest.emit("jk", "a")
   eq(suggest.emit("other", "b"), true)
 end
@@ -61,6 +62,29 @@ T["reset clears cooldowns"] = function()
   suggest.emit("jk", "a")
   suggest.reset()
   eq(suggest.emit("jk", "b"), true)
+end
+
+T["scale stretches the cooldown"] = function()
+  suggest.emit("jk", "a", 6)
+  now = now + 59999
+  eq(suggest.emit("jk", "b", 6), false)
+  now = now + 1
+  eq(suggest.emit("jk", "c", 6), true)
+end
+
+T["the gap spaces hints of different rules"] = function()
+  eq(suggest.emit("jk", "a"), true)
+  now = now + 4999
+  eq(suggest.emit("other", "b"), false)
+  now = now + 1
+  -- The dropped hint did not start its own cooldown.
+  eq(suggest.emit("other", "c"), true)
+end
+
+T["reset clears the gap"] = function()
+  suggest.emit("jk", "a")
+  suggest.reset()
+  eq(suggest.emit("other", "b"), true)
 end
 
 return T

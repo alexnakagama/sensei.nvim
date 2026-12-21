@@ -79,4 +79,19 @@ T["non-boolean stats warns and falls back"] = function()
   eq(notes[1].level, vim.log.levels.WARN)
 end
 
+T["adaptive and gap_ms have defaults and can be set"] = function()
+  local o = config.setup({})
+  eq({ o.adaptive, o.gap_ms }, { true, 5000 })
+  o = config.setup({ adaptive = false, gap_ms = 0 })
+  eq({ o.adaptive, o.gap_ms }, { false, 0 })
+  eq(#notes, 0)
+end
+
+T["bad adaptive or gap_ms warns and falls back"] = function()
+  eq(config.setup({ adaptive = "yes" }), config.defaults)
+  eq(config.setup({ gap_ms = -1 }), config.defaults)
+  eq(config.setup({ gap_ms = 1.5 }), config.defaults)
+  eq(#notes, 3)
+end
+
 return T

@@ -17,6 +17,7 @@ T["starts empty and clean"] = function()
   eq(s.keys, {})
   eq(s.counted, {})
   eq(s.hints, {})
+  eq(s.scores, {})
   eq(stats.is_dirty(), false)
 end
 
@@ -37,6 +38,15 @@ T["hint counts per id"] = function()
   eq(stats.is_dirty(), true)
 end
 
+T["set_score stores the value and marks dirty"] = function()
+  eq(stats.score("a"), nil)
+  stats.set_score("a", 0.2)
+  stats.set_score("a", 0.4)
+  eq(stats.score("a"), 0.4)
+  eq(stats.snapshot().scores, { a = 0.4 })
+  eq(stats.is_dirty(), true)
+end
+
 T["snapshot is a copy"] = function()
   stats.record("j", false)
   local s = stats.snapshot()
@@ -47,16 +57,48 @@ end
 T["reset clears everything"] = function()
   stats.record("j", true)
   stats.hint("a")
+  stats.set_score("a", 0.5)
   stats.reset()
   local s = stats.snapshot()
   eq(s.keys, {})
   eq(s.counted, {})
   eq(s.hints, {})
+  eq(s.scores, {})
   eq(stats.is_dirty(), false)
 end
 
 local function tmp()
   return vim.fn.tempname() .. "/sub/stats.json"
+end
+
+T["flush overwrites changed scores and keeps the rest"] = function()
+  local f = tmp()
+  stats.load(f)
+  stats.set_score("a", 0.5)
+  stats.set_score("b", 0.25)
+  stats.flush(f)
+  eq(stats.score("a"), 0.5)
+  stats.set_score("a", 0.75)
+  stats.flush(f)
+  stats.reset()
+  stats.load(f)
+  eq(stats.snapshot().scores, { a = 0.75, b = 0.25 })
+end
+
+T["a file without scores loads as empty"] = function()
+  local f = tmp()
+  vim.fn.mkdir(vim.fs.dirname(f), "p")
+  local fd = io.open(f, "w")
+  fd:write(vim.json.encode({ version = 1, since = 5, keys = { j = 1 }, counted = {}, hints = {} }))
+  fd:close()
+  stats.load(f)
+  eq(stats.snapshot().scores, {})
+  eq(stats.snapshot().keys, { j = 1 })
+  stats.set_score("a", 0.5)
+  stats.flush(f)
+  stats.reset()
+  stats.load(f)
+  eq(stats.score("a"), 0.5)
 end
 
 T["two instances flushing to one file sum"] = function()
@@ -161,6 +203,24 @@ T["render lists top keys, hints and count usage"] = function()
     "Count usage",
     "  j  25%",
   })
+end
+
+T["render appends progress and the next habit"] = function()
+  local data = { version = 1, since = 0, keys = { j = 1 }, counted = {}, hints = {}, scores = {} }
+  local report = {
+    { label = "$a -> A", percent = 59, mastered = false },
+    { label = "j -> {n}j", percent = 90, mastered = true },
+  }
+  local lines = stats.render(data, report, "$a -> A")
+  eq(vim.list_slice(lines, #lines - 5), {
+    "",
+    "Progress",
+    "  $a -> A  59%",
+    "  j -> {n}j  90%  mastered",
+    "",
+    "Work on next: $a -> A",
+  })
+  eq(vim.tbl_contains(stats.render(data, {}), "Progress"), false)
 end
 
 T["render keeps only the top 15 keys"] = function()

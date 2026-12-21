@@ -1,0 +1,97 @@
+local new_set = MiniTest.new_set
+local eq = MiniTest.expect.equality
+
+local progress = require("sensei.progress")
+local stats = require("sensei.stats")
+
+local T = new_set({
+  hooks = {
+    pre_case = function()
+      stats.reset()
+    end,
+  },
+})
+
+local function cmd(id, counted)
+  return { id = id, counted = counted or false }
+end
+
+local function hits(n, id, counted)
+  for _ = 1, n do
+    progress.hit(cmd(id, counted))
+  end
+end
+
+T["hits without a score are ignored"] = function()
+  hits(3, "j", true)
+  hits(3, "A")
+  eq(stats.snapshot().scores, {})
+  eq(stats.is_dirty(), false)
+end
+
+T["first miss starts at zero and speaks"] = function()
+  eq(progress.miss("repeat_j"), 1)
+  eq(stats.score("repeat_j"), 0)
+end
+
+T["untracked ids always speak and store nothing"] = function()
+  eq(progress.miss("repeat_l"), 1)
+  eq(stats.snapshot().scores, {})
+end
+
+T["4 hits slow the hint down, 8 retire it"] = function()
+  progress.miss("repeat_j")
+  hits(4, "j", true)
+  eq(progress.miss("repeat_j"), 6)
+
+  stats.reset()
+  progress.miss("repeat_j")
+  hits(8, "j", true)
+  eq(progress.miss("repeat_j"), nil)
+end
+
+T["one slip is forgiven, a relapse speaks again"] = function()
+  progress.miss("repeat_j")
+  hits(12, "j", true)
+  eq(progress.miss("repeat_j"), nil)
+  -- Repeating the old habit brings the hint back, slowed first, then in full.
+  eq(progress.miss("repeat_j"), 6)
+  eq(progress.miss("repeat_j"), 6)
+  eq(progress.miss("repeat_j"), 1)
+end
+
+T["plain j is not a hit, a counted better command is not one either"] = function()
+  progress.miss("repeat_j")
+  progress.miss("seq_$a")
+  hits(5, "j", false)
+  hits(5, "A", true)
+  eq(stats.snapshot().scores, { repeat_j = 0, ["seq_$a"] = 0 })
+end
+
+T["a sequence result counts as three misses"] = function()
+  stats.set_score("seq_xi", 1)
+  eq(progress.miss("seq_xi"), nil)
+  eq(math.abs(stats.score("seq_xi") - 0.8 ^ 3) < 1e-9, true)
+end
+
+T["report sorts by score and picks the most hinted unmastered habit"] = function()
+  local data = {
+    scores = { repeat_j = 0.9, ["seq_$a"] = 0.592, repeat_dd = 0.2, unknown = 0.1 },
+    hints = { repeat_j = 50, ["seq_$a"] = 7, repeat_dd = 2, repeat_l = 90 },
+  }
+  local entries, next_label = progress.report(data)
+  eq(entries, {
+    { label = "dd -> {n}dd", percent = 20, mastered = false },
+    { label = "$a -> A", percent = 59, mastered = false },
+    { label = "j -> {n}j", percent = 90, mastered = true },
+  })
+  eq(next_label, "$a -> A")
+end
+
+T["report is empty without scores"] = function()
+  local entries, next_label = progress.report({ scores = {}, hints = {} })
+  eq(entries, {})
+  eq(next_label, nil)
+end
+
+return T

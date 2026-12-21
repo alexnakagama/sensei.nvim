@@ -1,5 +1,6 @@
 local config = require("sensei.config")
 local parser = require("sensei.parser")
+local progress = require("sensei.progress")
 local rules = require("sensei.rules")
 local stats = require("sensei.stats")
 local suggest = require("sensei.suggest")
@@ -50,12 +51,23 @@ local function handle(typed)
   if opts.stats then
     stats.record(cmd.id, cmd.counted)
   end
+  local adaptive = opts.stats and opts.adaptive
+  if adaptive then
+    progress.hit(cmd)
+  end
   local now = now_ms()
   for i, rule in ipairs(rules) do
     if opts.rules[rule.id] ~= false then
       local result = rule.feed(states[i], cmd, now, opts)
       if result then
-        suggest.emit(rule.hint_id(result), rule.format(result))
+        local id = rule.hint_id(result)
+        local scale = 1
+        if adaptive then
+          scale = progress.miss(id)
+        end
+        if scale then
+          suggest.emit(id, rule.format(result), scale)
+        end
       end
     end
   end

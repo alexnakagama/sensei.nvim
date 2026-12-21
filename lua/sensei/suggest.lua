@@ -5,6 +5,8 @@ local M = {}
 
 ---@type table<string, number>
 local last = {}
+---@type number? time of the last hint of any rule
+local last_any
 
 ---Current time in ms. Replaceable in tests.
 ---@return number
@@ -13,20 +15,25 @@ function M._now()
 end
 
 function M.reset()
-  last = {}
+  last, last_any = {}, nil
 end
 
----Show a hint, at most once per cooldown per rule.
+---Show a hint, at most once per cooldown per rule and once per gap overall.
 ---@param rule_id string
 ---@param msg string
+---@param scale? integer cooldown multiplier
 ---@return boolean emitted
-function M.emit(rule_id, msg)
+function M.emit(rule_id, msg, scale)
   local now = M._now()
   local prev = last[rule_id]
-  if prev and now - prev < config.options.cooldown_ms then
+  if prev and now - prev < config.options.cooldown_ms * (scale or 1) then
     return false
   end
-  last[rule_id] = now
+  -- A hint dropped by the gap does not start its own cooldown.
+  if last_any and now - last_any < config.options.gap_ms then
+    return false
+  end
+  last[rule_id], last_any = now, now
   if config.options.stats then
     stats.hint(rule_id)
   end

@@ -6,15 +6,20 @@ local M = {}
 ---@field keys table<string, integer>
 ---@field counted table<string, integer>
 ---@field hints table<string, integer>
+---@field scores table<string, number>
 
 local function empty()
-  return { version = 1, since = os.time(), keys = {}, counted = {}, hints = {} }
+  return { version = 1, since = os.time(), keys = {}, counted = {}, hints = {}, scores = {} }
 end
 
 ---@type sensei.StatsData
 local totals = empty()
----@type { keys: table<string, integer>, counted: table<string, integer>, hints: table<string, integer> }
-local delta = { keys = {}, counted = {}, hints = {} }
+---Unsaved changes: counts are increments, scores are new values.
+local function empty_delta()
+  return { keys = {}, counted = {}, hints = {}, scores = {} }
+end
+
+local delta = empty_delta()
 local dirty = false
 
 ---Record one typed Normal-mode key. Hot path: table increments only.
@@ -36,6 +41,19 @@ function M.hint(id)
   dirty = true
 end
 
+---@param id string
+---@return number?
+function M.score(id)
+  return delta.scores[id] or totals.scores[id]
+end
+
+---@param id string
+---@param value number
+function M.set_score(id, value)
+  delta.scores[id] = value
+  dirty = true
+end
+
 ---@param dst table<string, integer>
 ---@param src table<string, integer>
 local function add_into(dst, src)
@@ -44,19 +62,30 @@ local function add_into(dst, src)
   end
 end
 
+---Scores are not counts: a newer value replaces the old one.
+---@param dst table<string, number>
+---@param src table<string, number>
+local function overwrite_into(dst, src)
+  for k, v in pairs(src) do
+    dst[k] = v
+  end
+end
+
 ---@return sensei.StatsData
 function M.snapshot()
-  local snap = { version = totals.version, since = totals.since, keys = {}, counted = {}, hints = {} }
+  local snap = { version = totals.version, since = totals.since, keys = {}, counted = {}, hints = {}, scores = {} }
   for _, field in ipairs({ "keys", "counted", "hints" }) do
     add_into(snap[field], totals[field])
     add_into(snap[field], delta[field])
   end
+  overwrite_into(snap.scores, totals.scores)
+  overwrite_into(snap.scores, delta.scores)
   return snap
 end
 
 function M.reset()
   totals = empty()
-  delta = { keys = {}, counted = {}, hints = {} }
+  delta = empty_delta()
   dirty = false
 end
 
@@ -87,6 +116,7 @@ local function read_file(file)
   end
   data.counted = type(data.counted) == "table" and data.counted or {}
   data.hints = type(data.hints) == "table" and data.hints or {}
+  data.scores = type(data.scores) == "table" and data.scores or {}
   data.since = tonumber(data.since) or os.time()
   return data
 end
@@ -108,6 +138,7 @@ function M.flush(file)
   for _, field in ipairs({ "keys", "counted", "hints" }) do
     add_into(disk[field], delta[field])
   end
+  overwrite_into(disk.scores, delta.scores)
   vim.fn.mkdir(vim.fs.dirname(file), "p")
   local fd = io.open(file, "w")
   if not fd then
@@ -116,7 +147,7 @@ function M.flush(file)
   fd:write(vim.json.encode(disk))
   fd:close()
   totals = disk
-  delta = { keys = {}, counted = {}, hints = {} }
+  delta = empty_delta()
   dirty = false
 end
 
@@ -198,8 +229,10 @@ end
 
 ---Format stats as buffer lines. Pure.
 ---@param data sensei.StatsData
+---@param report? sensei.ProgressEntry[]
+---@param next_label? string
 ---@return string[]
-function M.render(data)
+function M.render(data, report, next_label)
   local lines = { "sensei stats since " .. os.date("%Y-%m-%d", data.since) }
   if next(data.keys) == nil and next(data.hints) == nil then
     vim.list_extend(lines, { "", "no data yet" })
@@ -227,14 +260,28 @@ function M.render(data)
       lines[#lines + 1] = ("  %s  %d%%"):format(key, percent)
     end
   end
+
+  if report and #report > 0 then
+    vim.list_extend(lines, { "", "Progress" })
+    for _, entry in ipairs(report) do
+      local suffix = entry.mastered and "  mastered" or ""
+      lines[#lines + 1] = ("  %s  %d%%%s"):format(entry.label, entry.percent, suffix)
+    end
+    if next_label then
+      vim.list_extend(lines, { "", "Work on next: " .. next_label })
+    end
+  end
   return lines
 end
 
 ---Show the stats in a scratch split; `q` closes it.
 function M.open()
   ensure_loaded()
+  -- Required here because progress requires stats.
+  local progress = require("sensei.progress")
+  local data = M.snapshot()
   local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.render(M.snapshot()))
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.render(data, progress.report(data)))
   vim.bo[buf].buftype = "nofile"
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].modifiable = false

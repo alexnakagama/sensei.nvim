@@ -185,4 +185,51 @@ T["disabled sequences rule stays silent"] = function()
   eq(msgs(), {})
 end
 
+local function score(id)
+  return child.lua_get("require('sensei.stats').score(...)", { id })
+end
+
+local function master_j()
+  child.lua("require('sensei.stats').set_score('repeat_j', 0.9)")
+end
+
+T["a mastered hint is silent"] = function()
+  master_j()
+  child.type_keys("jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
+T["adaptive = false still hints"] = function()
+  child.lua("require('sensei').setup({ adaptive = false })")
+  master_j()
+  child.type_keys("jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+  eq(score("repeat_j"), 0.9)
+end
+
+T["stats = false still hints"] = function()
+  master_j()
+  child.lua("require('sensei').setup({ stats = false })")
+  child.type_keys("jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+end
+
+T["a counted j after a hint raises the score"] = function()
+  child.type_keys("jjjjjl")
+  eq(score("repeat_j"), 0)
+  child.type_keys("gg", "5j")
+  eq(score("repeat_j"), 0.2)
+end
+
+T["the stats view shows progress"] = function()
+  child.type_keys("jjjjjl")
+  child.lua("require('sensei.stats').open()")
+  local lines = child.api.nvim_buf_get_lines(0, 0, -1, false)
+  local text = table.concat(lines, "\n")
+  eq(text:find("Progress\n  j -> {n}j  0%\n\nWork on next: j -> {n}j", 1, true) ~= nil, true)
+end
+
 return T

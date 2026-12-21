@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Adoption tracking
 **Goal:** Notice when the user adopts a suggested command, show that hint less and then not at all, bring it back if the habit returns, and show progress in `:Sensei stats`.
 **ADRs:** builds on `docs/decisions/0004`, `0005`, `0006`; new one is 0007 (task 6).

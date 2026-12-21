@@ -22,7 +22,7 @@ local PAIRS = {
 }
 
 ---@type sensei.Rule
-local M = { id = "sequences" }
+local M = { id = "sequences", MIN_USES = MIN_USES }
 
 function M.new_state()
   return { prev = nil, last = nil, last_ms = 0, tallies = {} }

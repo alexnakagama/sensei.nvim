@@ -49,4 +49,22 @@ T["rejects out-of-range numbers"] = function()
   eq(#notes, 2)
 end
 
+T["rules default to enabled and can be toggled off"] = function()
+  eq(config.defaults.rules, { repeat_jk = true, repeat_hl = true })
+  local o = config.setup({ rules = { repeat_hl = false } })
+  eq(o.rules, { repeat_jk = true, repeat_hl = false })
+  eq(#notes, 0)
+end
+
+T["unknown rule name warns and falls back"] = function()
+  eq(config.setup({ rules = { nope = true } }), config.defaults)
+  eq(#notes, 1)
+  eq(notes[1].level, vim.log.levels.WARN)
+end
+
+T["non-boolean rule value warns and falls back"] = function()
+  eq(config.setup({ rules = { repeat_hl = 1 } }), config.defaults)
+  eq(#notes, 1)
+end
+
 return T

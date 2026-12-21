@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Key capture + repeated j/k detection
 **Goal:** after `setup()`, typing `jjjjj` (or `kkkkk`) in Normal mode shows one hint: `[sensei] try 5j instead of jjjjj`.
 **ADR:** `docs/decisions/0001-test-and-lint-tooling.md` (mini.test, stylua + selene, Neovim 0.10+)

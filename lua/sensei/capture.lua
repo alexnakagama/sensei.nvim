@@ -1,5 +1,5 @@
 local config = require("sensei.config")
-local repeat_jk = require("sensei.rules.repeat_jk")
+local rules = require("sensei.rules")
 local suggest = require("sensei.suggest")
 
 local M = {}
@@ -9,7 +9,16 @@ local MAX_ERRORS = 3
 local ns = vim.api.nvim_create_namespace("sensei_capture")
 local attached = false
 local errors = 0
-local state = repeat_jk.new_state()
+local states = {}
+
+local function build_states()
+  states = {}
+  for i, rule in ipairs(rules) do
+    states[i] = rule.new_state()
+  end
+end
+
+build_states()
 
 local function now_ms()
   return vim.uv.hrtime() / 1e6
@@ -21,16 +30,20 @@ local function handle(typed)
     return
   end
   if vim.api.nvim_get_mode().mode ~= "n" then
-    state = repeat_jk.new_state()
+    for i, rule in ipairs(rules) do
+      rule.reset(states[i])
+    end
     return
   end
   local opts = config.options
-  local result = repeat_jk.feed(state, typed, now_ms(), opts)
-  if result then
-    suggest.emit(
-      "repeat_" .. result.key,
-      ("try %d%s instead of %s"):format(result.count, result.key, result.key:rep(result.count))
-    )
+  local now = now_ms()
+  for i, rule in ipairs(rules) do
+    if opts.rules[rule.id] ~= false then
+      local result = rule.feed(states[i], typed, now, opts)
+      if result then
+        suggest.emit("repeat_" .. result.key, rule.format(result))
+      end
+    end
   end
 end
 
@@ -40,7 +53,7 @@ function M.attach()
   end
   attached = true
   errors = 0
-  state = repeat_jk.new_state()
+  build_states()
   vim.on_key(function(_, typed)
     local ok = pcall(handle, typed)
     if not ok then

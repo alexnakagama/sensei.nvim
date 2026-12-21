@@ -5,6 +5,7 @@ local M = {}
 ---@field threshold integer  minimum run length that triggers a hint
 ---@field idle_ms integer    a run ends after this much idle time
 ---@field cooldown_ms integer minimum time between hints of the same rule
+---@field rules table<string, boolean> enable/disable built-in rules by id
 
 ---@type sensei.Config
 M.defaults = {
@@ -12,6 +13,7 @@ M.defaults = {
   threshold = 4,
   idle_ms = 1000,
   cooldown_ms = 10000,
+  rules = { repeat_jk = true, repeat_hl = true },
 }
 
 ---@type sensei.Config
@@ -32,6 +34,19 @@ local function check(opts)
     validate(key, opts[key], "number")
     if opts[key] < 0 or opts[key] ~= math.floor(opts[key]) then
       error(key .. ": expected a non-negative integer, got " .. tostring(opts[key]), 0)
+    end
+  end
+  validate("rules", opts.rules, "table")
+  local known = {}
+  for _, rule in ipairs(require("sensei.rules")) do
+    known[rule.id] = true
+  end
+  for name, value in pairs(opts.rules) do
+    if not known[name] then
+      error("rules: unknown rule '" .. tostring(name) .. "'", 0)
+    end
+    if type(value) ~= "boolean" then
+      error("rules." .. name .. ": expected boolean, got " .. type(value), 0)
     end
   end
   if opts.threshold < 1 then

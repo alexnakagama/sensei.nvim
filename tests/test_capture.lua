@@ -65,4 +65,21 @@ T["remapped j (gj) still counts"] = function()
   eq(#msgs(), 1)
 end
 
+T["llllllj on a long line gives one hint"] = function()
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { string.rep("a", 40), "b" })
+  child.type_keys("llllllj")
+  child.lua("vim.wait(100)")
+  local m = msgs()
+  eq(#m, 1)
+  eq(m[1]:find("try w/e or f{char} instead of llllll", 1, true) ~= nil, true)
+end
+
+T["disabled rule stays silent"] = function()
+  child.lua("require('sensei').setup({ rules = { repeat_hl = false } })")
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { string.rep("a", 40), "b" })
+  child.type_keys("llllllj")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
 return T

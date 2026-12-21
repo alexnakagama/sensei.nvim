@@ -62,4 +62,16 @@ T["idle gap splits runs below threshold"] = function()
   eq(run("jj", t + 5000, state), {})
 end
 
+T["0 alone is a motion, not a count"] = function()
+  eq(run("0jjjjl"), { { key = "j", count = 4 } })
+end
+
+T["0 after a digit extends the count"] = function()
+  eq(run("10jjl"), {})
+end
+
+T["format"] = function()
+  eq(rule.format({ key = "j", count = 5 }), "try 5j instead of jjjjj")
+end
+
 return T

@@ -1,2 +1,2 @@
 std = "vim"
-include = ["deps/*"]
+exclude = ["deps/*"]

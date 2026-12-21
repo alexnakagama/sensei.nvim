@@ -1,0 +1,6 @@
+---Static, ordered list of built-in rules.
+---@type sensei.Rule[]
+return {
+  require("sensei.rules.repeat_jk"),
+  require("sensei.rules.repeat_hl"),
+}

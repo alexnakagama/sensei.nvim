@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Rule registry + repeat_hl rule
 **Goal:** capture feeds every typed key to all enabled rules (not just `repeat_jk`); a new rule hints on `llllll` ("try w/e or f{char}") and `hhhhh` ("try b or F{char}").
 **ADR:** `docs/decisions/0002-key-capture.md` (capture shape, Normal-only, pure `feed`, cooldown per rule)

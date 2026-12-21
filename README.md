@@ -1,0 +1,191 @@
+# sensei.nvim
+
+A Neovim plugin with a learning mode. It watches the Normal mode commands you actually use and
+suggests better ones.
+
+```
+[sensei] try 5j instead of jjjjj
+```
+
+sensei only observes: it never remaps or swallows your keys.
+
+## Features
+
+- **Hints for repeated keys**: counts, `.`, `;` and motions that replace long runs of the same
+  command.
+- **Hints for key pairs**: two commands that a single one replaces, such as `$a` and `A`.
+- **Adoption tracking**: a hint slows down, then goes quiet, as you pick up the better command.
+- **Jump plugin awareness**: long runs can name your installed jump plugin and its mapping.
+- **Usage stats**: your most used commands, hints shown and progress, kept across sessions.
+- **No spam**: hints are rate-limited, and every rule can be turned off.
+
+## Requirements
+
+- Neovim 0.10 or newer
+- No runtime dependencies
+
+## Installation
+
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+```lua
+{
+  "alexnakagama/sensei.nvim",
+  opts = {},
+}
+```
+
+With [mini.deps](https://github.com/echasnovski/mini.deps):
+
+```lua
+MiniDeps.add("alexnakagama/sensei.nvim")
+require("sensei").setup()
+```
+
+With [vim-plug](https://github.com/junegunn/vim-plug):
+
+```vim
+Plug 'alexnakagama/sensei.nvim'
+" after plug#end()
+lua require("sensei").setup()
+```
+
+Nothing is observed until you call `setup()` or run `:Sensei enable`.
+
+## Commands
+
+| Command           | Description                                        |
+| ----------------- | -------------------------------------------------- |
+| `:Sensei enable`  | Start observing keys                               |
+| `:Sensei disable` | Stop observing keys                                |
+| `:Sensei stats`   | Open the stats view (`q` closes it)                |
+| `:Sensei reset`   | Delete all stats and progress, in memory and on disk |
+
+## Hints
+
+A repeat hint appears once the run is over, that is, when you type a different command (or the
+same one again after a pause).
+
+| You type                  | sensei suggests                                | Rule         |
+| ------------------------- | ---------------------------------------------- | ------------ |
+| `jjjjj`, `kkkkk`          | `5j`, `5k`                                     | `repeat_jk`  |
+| `lllll`                   | `w`/`e` or `f{char}`                           | `repeat_hl`  |
+| `hhhhh`                   | `b` or `F{char}`                               | `repeat_hl`  |
+| `xxxx`                    | `4x` or `dw`                                   | `repeat_cmd` |
+| `dddddddd`                | `4dd`                                          | `repeat_cmd` |
+| `wwww`, `eeee`            | `f{char}` or `/{text}`                         | `repeat_cmd` |
+| `bbbb`                    | `F{char}` or `?{text}`                         | `repeat_cmd` |
+| `dwdwdwdw`                | `4dw`, or `dw` then `.`                        | `repeat_cmd` |
+| `fxfxfxfx`                | `fx` once, then `;`                            | `repeat_cmd` |
+| Repeated `>` or `<` edits | the edit once, then `.`                        | `repeat_cmd` |
+| `$a`                      | `A`                                            | `sequences`  |
+| `^i`                      | `I`                                            | `sequences`  |
+| `xi`                      | `s`                                            | `sequences`  |
+| `hx`                      | `X`                                            | `sequences`  |
+
+Repeat hints need a run of at least `threshold` commands (4 by default). Key pair hints appear on
+every third use of the pair. Typing a count, such as `5j`, never triggers a hint.
+
+### Jump plugins
+
+When a run of `h`, `j`, `k` or `l` reaches `jump_threshold` and a jump plugin is installed, the
+hint names it too:
+
+```
+[sensei] try 9j or flash (s) instead of jjjjjjjjj
+```
+
+Supported: [flash.nvim](https://github.com/folke/flash.nvim),
+[leap.nvim](https://github.com/ggandor/leap.nvim), [hop.nvim](https://github.com/smoka7/hop.nvim)
+and [mini.jump2d](https://github.com/echasnovski/mini.jump2d). sensei never loads the plugin for
+you.
+
+## Configuration
+
+These are the defaults. You only need to pass what you want to change.
+
+```lua
+require("sensei").setup({
+  enabled = true,      -- start observing on setup
+  threshold = 4,       -- minimum run length that triggers a hint
+  idle_ms = 1000,      -- a run ends after this much idle time
+  cooldown_ms = 10000, -- minimum time between hints of the same kind
+  gap_ms = 5000,       -- minimum time between any two hints
+  stats = true,        -- count commands and hints, saved across sessions
+  adaptive = true,     -- show a hint less as you adopt the better command
+  jump = true,         -- name an installed jump plugin in long-run hints
+  jump_threshold = 8,  -- minimum run length that names it
+  rules = {
+    repeat_jk = true,
+    repeat_hl = true,
+    sequences = true,
+    repeat_cmd = true,
+  },
+})
+```
+
+An invalid option produces a warning, and the defaults are used instead.
+
+Hints are sent through `vim.notify`, so notification plugins pick them up.
+
+### Turning things off
+
+```lua
+require("sensei").setup({ rules = { repeat_hl = false } }) -- one rule
+require("sensei").setup({ enabled = false })               -- until :Sensei enable
+```
+
+## Adoption tracking
+
+For `j`, `k`, `x`, `dd` and the four key pairs, sensei keeps a score from 0 to 100%. Using the
+better command raises it and repeating the old habit lowers it.
+
+| Score      | Effect on the hint     |
+| ---------- | ---------------------- |
+| Below 50%  | Normal cooldown        |
+| 50% to 80% | Cooldown six times longer |
+| 80% and up | Silent (mastered)      |
+
+`:Sensei stats` lists the scores, lowest first, and names the habit to work on next. Adoption
+tracking needs `stats = true`.
+
+## Data and privacy
+
+Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds command names,
+counts and scores, not the text you edit. Nothing is sent anywhere.
+
+Set `stats = false` to record nothing, or run `:Sensei reset` to delete the file.
+
+## Lua API
+
+```lua
+local sensei = require("sensei")
+
+sensei.setup(opts)
+sensei.enable()
+sensei.disable()
+sensei.stats()
+sensei.reset_stats()
+```
+
+## Development
+
+Requires [stylua](https://github.com/JohnnyMorganz/StyLua) and
+[selene](https://github.com/Kampfkarren/selene) for linting.
+
+```sh
+make deps                              # fetch test dependencies
+make test                              # run all tests
+make test-file FILE=tests/test_x.lua   # run one test file
+make lint                              # lint and check formatting
+make fmt                               # format
+make verify                            # lint and test
+```
+
+See [docs/architecture.md](docs/architecture.md) for how the pieces fit together,
+[docs/conventions.md](docs/conventions.md) for code conventions and
+[docs/decisions](docs/decisions/) for design decisions.
+
+## License
+
+[MIT](LICENSE)

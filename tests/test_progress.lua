@@ -76,6 +76,27 @@ T["a better command raises the operator shortcut scores"] = function()
   eq(stats.snapshot().scores, { ["seq_d$"] = 0.2, seq_bdw = 0.2 })
 end
 
+T["one better command raises several scores"] = function()
+  progress.miss("seq_bde")
+  progress.miss("visual_object")
+  hits(1, "diw")
+  eq(stats.snapshot().scores, { seq_bde = 0.2, visual_object = 0.2 })
+end
+
+T["dj, with or without a count, raises visual_lines"] = function()
+  progress.miss("visual_lines")
+  hits(1, "dj")
+  hits(1, "dj", true)
+  eq(math.abs(stats.score("visual_lines") - 0.36) < 1e-9, true)
+end
+
+T["dd raises visual_line, and a counted dd also repeat_dd"] = function()
+  progress.miss("visual_line")
+  progress.miss("repeat_dd")
+  hits(1, "dd", true)
+  eq(stats.snapshot().scores, { visual_line = 0.2, repeat_dd = 0.2 })
+end
+
 T["<C-w> and <C-u> raise the <BS> score"] = function()
   progress.miss("repeat_i_<BS>")
   hits(1, "i_<C-w>")

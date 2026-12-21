@@ -1,6 +1,7 @@
 ---Tracks whether a suggested command replaced the old habit: one score per hint id.
 
 local sequences = require("sensei.rules.sequences")
+local visual = require("sensei.visual")
 local stats = require("sensei.stats")
 
 local M = {}
@@ -10,7 +11,7 @@ local SLOW_AT, MASTERED_AT = 0.5, 0.8
 local SLOW_SCALE = 6
 
 -- Hint id to the better command (`counted`: the same command with a count) and its label.
--- `also` is a second better command.
+-- `also` is a second better command; `any` are better commands with or without a count.
 local TRACKED = {
   repeat_j = { counted = "j", label = "j -> {n}j" },
   repeat_k = { counted = "k", label = "k -> {n}k" },
@@ -27,18 +28,45 @@ local TRACKED = {
   seq_bdw = { better = "daw", label = "bdw -> daw", weight = sequences.MIN_USES },
   seq_bde = { better = "diw", label = "bde -> diw", weight = sequences.MIN_USES },
   seq_bcw = { better = "ciw", label = "bcw -> ciw", weight = sequences.MIN_USES },
+  visual_object = { any = {}, label = "viwd -> diw", weight = sequences.MIN_USES },
+  visual_line = { any = {}, label = "Vd -> dd", weight = sequences.MIN_USES },
+  visual_lines = { any = {}, label = "Vjd -> dj", weight = sequences.MIN_USES },
 }
+
+for _, op in ipairs(visual.OBJECT_OPERATORS) do
+  for prefix, objects in pairs({ i = visual.INNER_OBJECTS, a = visual.AROUND_OBJECTS }) do
+    for _, object in ipairs(objects) do
+      table.insert(TRACKED.visual_object.any, op .. prefix .. object)
+    end
+  end
+end
+for _, op in ipairs(visual.LINE_OPERATORS) do
+  table.insert(TRACKED.visual_line.any, op .. op)
+  table.insert(TRACKED.visual_lines.any, op .. "j")
+  table.insert(TRACKED.visual_lines.any, op .. "k")
+end
 
 -- Reverse lookups, prebuilt so that a hit never allocates.
 local BY_COUNTED, BY_BETTER = {}, {}
+
+local function index(lookup, command, id)
+  lookup[command] = lookup[command] or {}
+  table.insert(lookup[command], id)
+end
+
 for id, entry in pairs(TRACKED) do
   if entry.counted then
-    BY_COUNTED[entry.counted] = id
-  else
-    BY_BETTER[entry.better] = id
+    index(BY_COUNTED, entry.counted, id)
+  end
+  if entry.better then
+    index(BY_BETTER, entry.better, id)
   end
   if entry.also then
-    BY_BETTER[entry.also] = id
+    index(BY_BETTER, entry.also, id)
+  end
+  for _, command in ipairs(entry.any or {}) do
+    index(BY_COUNTED, command, id)
+    index(BY_BETTER, command, id)
   end
 end
 
@@ -51,13 +79,15 @@ end
 ---@param cmd sensei.Command
 function M.hit(cmd)
   local lookup = cmd.counted and BY_COUNTED or BY_BETTER
-  local id = lookup[cmd.id]
-  if not id then
+  local ids = lookup[cmd.id]
+  if not ids then
     return
   end
-  local score = stats.score(id)
-  if score then
-    stats.set_score(id, toward(score, 1))
+  for i = 1, #ids do
+    local score = stats.score(ids[i])
+    if score then
+      stats.set_score(ids[i], toward(score, 1))
+    end
   end
 end
 

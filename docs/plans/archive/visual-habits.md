@@ -1,3 +1,4 @@
+Status: done 2026-12-21
 # Visual-mode habits
 **Goal:** hint when a quick Visual selection plus operator has a direct Normal form (`viwd` → `diw`, `Vd` → `dd`, `Vjjd` → `d2j`).
 **ADR:** 0011 (to write); builds on 0002, 0006, 0007, 0010; lifts the "unique better" rule in 0009.

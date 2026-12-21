@@ -6,6 +6,7 @@ local progress = require("sensei.progress")
 local rules = require("sensei.rules")
 local stats = require("sensei.stats")
 local suggest = require("sensei.suggest")
+local visual = require("sensei.visual")
 
 local M = {}
 
@@ -16,6 +17,7 @@ local attached = false
 local errors = 0
 local states = {}
 local parser_state = parser.new_state()
+local visual_state = visual.new_state()
 
 local function build_states()
   states = {}
@@ -82,6 +84,7 @@ end
 ---in the stats.
 local function handle_insert(typed)
   parser.reset(parser_state)
+  visual.reset(visual_state)
   local cmd = insert_command(typed)
   local opts = config.options
   local adaptive = opts.stats and opts.adaptive
@@ -98,6 +101,27 @@ local function handle_insert(typed)
   end
 end
 
+---Visual-mode keys reach the rules that opted in only when they apply a tracked
+---operator, and are never counted in the stats.
+local function handle_visual(typed)
+  parser.reset(parser_state)
+  local opts = config.options
+  local now = now_ms()
+  local cmd = visual.feed(visual_state, typed, now, opts.idle_ms)
+  -- A mapped operator is not the built-in one, e.g. `>` to `>gv`.
+  if cmd and vim.fn.maparg(typed, "x") ~= "" then
+    cmd = nil
+  end
+  local adaptive = opts.stats and opts.adaptive
+  for i, rule in ipairs(rules) do
+    if not rule.visual then
+      rule.reset(states[i])
+    elseif cmd then
+      feed_rule(i, rule, cmd, now, opts, adaptive)
+    end
+  end
+end
+
 local function handle(typed)
   -- Keys produced by mappings or feedkeys have an empty `typed`.
   if typed == nil or typed == "" then
@@ -107,8 +131,12 @@ local function handle(typed)
   if insert.accepts(mode) then
     return handle_insert(typed)
   end
+  if visual.accepts(mode) then
+    return handle_visual(typed)
+  end
   if not parser.accepts(parser_state, mode) then
     parser.reset(parser_state)
+    visual.reset(visual_state)
     for i, rule in ipairs(rules) do
       rule.reset(states[i])
     end
@@ -132,6 +160,7 @@ local function handle(typed)
   for i, rule in ipairs(rules) do
     feed_rule(i, rule, cmd, now, opts, adaptive)
   end
+  visual.start(visual_state, cmd, now)
 end
 
 function M.attach()
@@ -141,6 +170,7 @@ function M.attach()
   attached = true
   errors = 0
   parser.reset(parser_state)
+  visual.reset(visual_state)
   build_states()
   vim.on_key(function(_, typed)
     local ok = pcall(handle, typed)

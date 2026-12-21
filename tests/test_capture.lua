@@ -348,4 +348,57 @@ T["<C-w> after a <BS> hint raises the score"] = function()
   eq(score("repeat_i_<BS>"), 0.2)
 end
 
+local VIWD_HINT = "[sensei] try diw instead of viwd"
+
+local function visual_keys(times, ...)
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { "one two three four five six seven", "b" })
+  for _ = 1, times do
+    child.type_keys("0", ...)
+  end
+  child.lua("vim.wait(100)")
+end
+
+T["viwd three times gives one hint"] = function()
+  visual_keys(3, "viwd")
+  eq(msgs(), { VIWD_HINT })
+  eq(snap().hints, { visual_object = 1 })
+end
+
+T["viwd twice is silent"] = function()
+  visual_keys(2, "viwd")
+  eq(msgs(), {})
+end
+
+T["disabled visual_ops rule stays silent"] = function()
+  child.lua("require('sensei').setup({ rules = { visual_ops = false } })")
+  visual_keys(3, "viwd")
+  eq(msgs(), {})
+end
+
+T["a mapped Visual operator does not hint"] = function()
+  child.lua("vim.keymap.set('x', '>', '>gv')")
+  visual_keys(3, "V>", "<Esc>")
+  eq(msgs(), {})
+end
+
+T["a selection restored by gv does not hint"] = function()
+  visual_keys(3, "viw<Esc>", "gv", "d")
+  eq(msgs(), {})
+end
+
+T["diw after a Visual hint raises the score"] = function()
+  visual_keys(3, "viwd")
+  eq(score("visual_object"), 0)
+  child.type_keys("diw")
+  eq(score("visual_object"), 0.2)
+end
+
+T["stats hold no Visual operator"] = function()
+  visual_keys(3, "viwd")
+  eq(snap().keys.v, 3)
+  eq(snap().keys.d, nil)
+  eq(snap().keys.i, nil)
+  eq(snap().keys.w, nil)
+end
+
 return T

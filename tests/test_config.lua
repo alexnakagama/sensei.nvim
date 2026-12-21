@@ -63,7 +63,8 @@ T["bad insert_threshold warns and falls back"] = function()
 end
 
 T["rules default to enabled and can be toggled off"] = function()
-  local all = { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true, repeat_insert = true }
+  local all =
+    { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true, repeat_insert = true, visual_ops = true }
   eq(config.defaults.rules, all)
   local o = config.setup({ rules = { repeat_hl = false } })
   eq(o.rules, vim.tbl_extend("force", all, { repeat_hl = false }))

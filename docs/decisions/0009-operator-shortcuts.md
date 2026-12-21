@@ -23,6 +23,7 @@ Date: 2026-12-21 · Status: accepted · Extends [0005](0005-sequence-rule.md), c
 - `bdw` maps to `daw`, not `diw`, because it also deletes the space (checked on 0.12.7).
 - All six have adoption scores ([0007](0007-adoption-tracking.md)).
 - Each `better` command must stay unique, since `progress.lua` maps it back to one hint id.
+  No longer required since [0011](0011-visual-habits.md): a command maps to a list of hint ids.
 
 ## Rejected
 - `dh`→`X`, `cl`→`s`, `bce`→`ciw`: the better command already belongs to another hint.

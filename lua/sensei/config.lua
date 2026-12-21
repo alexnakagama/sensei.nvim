@@ -31,6 +31,7 @@ M.defaults = {
     sequences = true,
     repeat_cmd = true,
     repeat_insert = true,
+    visual_ops = true,
   },
 }
 

@@ -19,6 +19,7 @@ local M = {}
 ---@field format fun(result: table, jump?: string): string  `jump` names a jump plugin
 ---@field jump? boolean  the hint can name a jump plugin
 ---@field insert? boolean  fed Insert-mode keys
+---@field visual? boolean  fed Visual-mode commands
 ---@field hint_id fun(result: table): string  cooldown and stats id of a result
 
 local DEFAULTS = { threshold = 4, idle_ms = 1000 }

@@ -6,4 +6,5 @@ return {
   require("sensei.rules.sequences"),
   require("sensei.rules.repeat_cmd"),
   require("sensei.rules.repeat_insert"),
+  require("sensei.rules.visual_ops"),
 }

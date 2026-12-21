@@ -104,6 +104,19 @@ while the popup menu is visible or when you have mapped them in Insert mode, and
 watched in Insert mode in special buffers such as prompts and terminals. Text you type is never
 recorded, and Insert mode keys are not counted in the stats.
 
+In Visual mode:
+
+| You type                                  | sensei suggests                          | Rule         |
+| ----------------------------------------- | ---------------------------------------- | ------------ |
+| `v`, a text object, then `d`, `c` or `y`  | the operator first: `viwd` is `diw`      | `visual_ops` |
+| `V`, then `d`, `c`, `y`, `>`, `<` or `=`  | the doubled operator: `Vd` is `dd`       | `visual_ops` |
+| `V`, `j` or `k` moves, then the same ones | the operator and motion: `Vjjd` is `d2j` | `visual_ops` |
+
+Visual mode hints appear on every third use of each of these three habits. `x` counts as `d`. Only
+a quick selection is matched: `gv`, mouse and blockwise selections, adjusted selections, a pause
+over `idle_ms`, a register (`viw"+y`) and mapped operators are ignored, as are inner block objects
+such as `vi(`. Visual mode keys are not counted in the stats.
+
 In Normal mode, repeat hints need a run of at least `threshold` commands (4 by default). `sequences` hints appear
 on every third use of the key pair or command. Typing a count, such as `5j`, never triggers a
 hint.
@@ -144,6 +157,7 @@ require("sensei").setup({
     sequences = true,
     repeat_cmd = true,
     repeat_insert = true,
+    visual_ops = true,
   },
 })
 ```
@@ -161,7 +175,7 @@ require("sensei").setup({ enabled = false })               -- until :Sensei enab
 
 ## Adoption tracking
 
-For `j`, `k`, `x`, `dd`, Insert mode `<BS>` and every `sequences` shortcut, sensei keeps a score from 0 to 100%. Using the
+For `j`, `k`, `x`, `dd`, Insert mode `<BS>`, every `sequences` shortcut and the Visual mode habits, sensei keeps a score from 0 to 100%. Using the
 better command raises it and repeating the old habit lowers it.
 
 | Score      | Effect on the hint     |

@@ -19,6 +19,12 @@ local TRACKED = {
   ["seq_^i"] = { better = "I", label = "^i -> I", weight = sequences.MIN_USES },
   seq_xi = { better = "s", label = "xi -> s", weight = sequences.MIN_USES },
   seq_hx = { better = "X", label = "hx -> X", weight = sequences.MIN_USES },
+  ["seq_d$"] = { better = "D", label = "d$ -> D", weight = sequences.MIN_USES },
+  ["seq_c$"] = { better = "C", label = "c$ -> C", weight = sequences.MIN_USES },
+  ["seq_y$"] = { better = "Y", label = "y$ -> Y", weight = sequences.MIN_USES },
+  seq_bdw = { better = "daw", label = "bdw -> daw", weight = sequences.MIN_USES },
+  seq_bde = { better = "diw", label = "bde -> diw", weight = sequences.MIN_USES },
+  seq_bcw = { better = "ciw", label = "bcw -> ciw", weight = sequences.MIN_USES },
 }
 
 -- Reverse lookups, prebuilt so that a hit never allocates.

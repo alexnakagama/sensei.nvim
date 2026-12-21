@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Operator shortcuts
 **Goal:** hint when an operator command has a shorter or better equivalent (`d$` → `D`, `bdw` → `daw`).
 **ADR:** extends [0005](../../decisions/0005-sequence-rule.md), closes a gap listed in [0006](../../decisions/0006-command-parser.md)

@@ -174,6 +174,14 @@ T["$a three times gives one hint"] = function()
   eq(snap().hints["seq_$a"], 1)
 end
 
+T["c$ three times gives one hint"] = function()
+  use_three_times("c$")
+  local m = msgs()
+  eq(#m, 1)
+  eq(m[1]:find("try C instead of c$", 1, true) ~= nil, true)
+  eq(snap().hints["seq_c$"], 1)
+end
+
 T["fxi three times is silent"] = function()
   use_three_times("fxi")
   eq(msgs(), {})

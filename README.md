@@ -13,7 +13,8 @@ sensei only observes: it never remaps or swallows your keys.
 
 - **Hints for repeated keys**: counts, `.`, `;` and motions that replace long runs of the same
   command.
-- **Hints for key pairs**: two commands that a single one replaces, such as `$a` and `A`.
+- **Hints for shortcuts**: key pairs and commands with a shorter or better equivalent, such as
+  `$a` (`A`) and `d$` (`D`).
 - **Adoption tracking**: a hint slows down, then goes quiet, as you pick up the better command.
 - **Jump plugin awareness**: long runs can name your installed jump plugin and its mapping.
 - **Usage stats**: your most used commands, hints shown and progress, kept across sessions.
@@ -82,9 +83,16 @@ same one again after a pause).
 | `^i`                      | `I`                                            | `sequences`  |
 | `xi`                      | `s`                                            | `sequences`  |
 | `hx`                      | `X`                                            | `sequences`  |
+| `d$`                      | `D`                                            | `sequences`  |
+| `c$`                      | `C`                                            | `sequences`  |
+| `y$`                      | `Y`                                            | `sequences`  |
+| `bdw`                     | `daw`, inside a word                           | `sequences`  |
+| `bde`                     | `diw`, inside a word                           | `sequences`  |
+| `bcw`                     | `ciw`, inside a word                           | `sequences`  |
 
-Repeat hints need a run of at least `threshold` commands (4 by default). Key pair hints appear on
-every third use of the pair. Typing a count, such as `5j`, never triggers a hint.
+Repeat hints need a run of at least `threshold` commands (4 by default). `sequences` hints appear
+on every third use of the key pair or command. Typing a count, such as `5j`, never triggers a
+hint.
 
 ### Jump plugins
 
@@ -137,7 +145,7 @@ require("sensei").setup({ enabled = false })               -- until :Sensei enab
 
 ## Adoption tracking
 
-For `j`, `k`, `x`, `dd` and the four key pairs, sensei keeps a score from 0 to 100%. Using the
+For `j`, `k`, `x`, `dd` and every `sequences` shortcut, sensei keeps a score from 0 to 100%. Using the
 better command raises it and repeating the old habit lowers it.
 
 | Score      | Effect on the hint     |

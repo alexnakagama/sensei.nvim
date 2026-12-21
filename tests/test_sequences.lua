@@ -8,7 +8,7 @@ local keys_state = parser.new_state()
 
 -- Feed one Normal-mode key to the rule, once it completes a command.
 local function press(state, key, now_ms)
-  local cmd = parser.feed(keys_state, key, "n", false)
+  local cmd = parser.feed(keys_state, key, keys_state.op and "no" or "n", false)
   if cmd then
     return rule.feed(state, cmd, now_ms, opts)
   end
@@ -32,7 +32,7 @@ end
 
 local T = new_set()
 
-for _, pair in ipairs({ "$a", "^i", "xi", "hx" }) do
+for _, pair in ipairs({ "$a", "^i", "xi", "hx", "d$", "c$", "y$", "bdw", "bde", "bcw" }) do
   T[pair .. " fires on the 3rd use"] = function()
     local state = rule.new_state()
     eq(feed(state, pair:rep(2)), {})
@@ -54,7 +54,20 @@ T["tally is kept across reset"] = function()
   eq(out, { "$a" })
 end
 
-for _, keys in ipairs({ "fxi", '"xi', "3$a", "$3a", "10$a", "hhhx", vim.keycode("<C-w>") .. "hx" }) do
+for _, keys in ipairs({
+  "fxi",
+  '"xi',
+  "3$a",
+  "$3a",
+  "10$a",
+  "hhhx",
+  vim.keycode("<C-w>") .. "hx",
+  "3d$",
+  "d3$",
+  "3bdw",
+  "b3dw",
+  "bbdw",
+}) do
   T[vim.fn.keytrans(keys) .. " is silent"] = function()
     eq(run(keys:rep(3)), {})
   end
@@ -86,6 +99,12 @@ T["format and hint id"] = function()
   local result = { keys = "$a", better = "A" }
   eq(rule.format(result), "try A instead of $a")
   eq(rule.hint_id(result), "seq_$a")
+end
+
+T["format with a note"] = function()
+  local result = { keys = "bdw", better = "daw", note = "inside a word" }
+  eq(rule.format(result), "try daw instead of bdw (inside a word)")
+  eq(rule.hint_id(result), "seq_bdw")
 end
 
 return T

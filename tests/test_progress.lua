@@ -68,6 +68,14 @@ T["plain j is not a hit, a counted better command is not one either"] = function
   eq(stats.snapshot().scores, { repeat_j = 0, ["seq_$a"] = 0 })
 end
 
+T["a better command raises the operator shortcut scores"] = function()
+  progress.miss("seq_d$")
+  progress.miss("seq_bdw")
+  hits(1, "D")
+  hits(1, "daw")
+  eq(stats.snapshot().scores, { ["seq_d$"] = 0.2, seq_bdw = 0.2 })
+end
+
 T["a sequence result counts as three misses"] = function()
   stats.set_score("seq_xi", 1)
   eq(progress.miss("seq_xi"), nil)

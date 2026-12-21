@@ -173,6 +173,13 @@ local function ensure_loaded()
   end
 end
 
+---The totals, loaded from disk if this session has not read them yet.
+---@return sensei.StatsData
+function M.data()
+  ensure_loaded()
+  return M.snapshot()
+end
+
 ---Load once, start the periodic flush timer and the exit flush. Idempotent.
 function M.start()
   ensure_loaded()
@@ -276,10 +283,9 @@ end
 
 ---Show the stats in a scratch split; `q` closes it.
 function M.open()
-  ensure_loaded()
   -- Required here because progress requires stats.
   local progress = require("sensei.progress")
-  local data = M.snapshot()
+  local data = M.data()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.render(data, progress.report(data)))
   vim.bo[buf].buftype = "nofile"

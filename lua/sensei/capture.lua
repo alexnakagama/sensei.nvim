@@ -18,6 +18,8 @@ local errors = 0
 local states = {}
 local parser_state = parser.new_state()
 local visual_state = visual.new_state()
+---@type integer?
+local ignored
 
 local function build_states()
   states = {}
@@ -122,10 +124,22 @@ local function handle_visual(typed)
   end
 end
 
+---Forget any partly typed command and every rule's run.
+local function reset_states()
+  parser.reset(parser_state)
+  visual.reset(visual_state)
+  for i, rule in ipairs(rules) do
+    rule.reset(states[i])
+  end
+end
+
 local function handle(typed)
   -- Keys produced by mappings or feedkeys have an empty `typed`.
   if typed == nil or typed == "" then
     return
+  end
+  if ignored and vim.api.nvim_get_current_buf() == ignored then
+    return reset_states()
   end
   local mode = vim.api.nvim_get_mode().mode
   if insert.accepts(mode) then
@@ -135,12 +149,7 @@ local function handle(typed)
     return handle_visual(typed)
   end
   if not parser.accepts(parser_state, mode) then
-    parser.reset(parser_state)
-    visual.reset(visual_state)
-    for i, rule in ipairs(rules) do
-      rule.reset(states[i])
-    end
-    return
+    return reset_states()
   end
   -- Only `q` depends on whether a macro is being recorded.
   local recording = typed == "q" and vim.fn.reg_recording() ~= ""
@@ -195,6 +204,12 @@ function M.detach()
   end
   attached = false
   vim.on_key(nil, ns)
+end
+
+---Observe nothing typed in `buf`; nil clears it.
+---@param buf integer?
+function M.ignore(buf)
+  ignored = buf
 end
 
 ---@return boolean

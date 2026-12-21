@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **partly built**. Key capture, a rule registry, a command parser, repeated `j`/`k`, `h`/`l` and command detection, two-key sequences, hints, usage stats, adoption tracking and jump-plugin hints work (see ADRs 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, [0010](decisions/0010-insert-habits.md)). Other rules are still planned (TODO(verify)).
+> Status: **partly built**. Key capture, a rule registry, a command parser, repeated `j`/`k`, `h`/`l` and command detection, two-key sequences, hints, usage stats, adoption tracking, jump-plugin hints and practice mode work (see ADRs 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, [0010](decisions/0010-insert-habits.md), [0012](decisions/0012-practice-mode.md)). Other rules are still planned (TODO(verify)).
 
 ## Pipeline
 
@@ -26,7 +26,9 @@ keypress ──vim.on_key──▶ capture ──▶ parser ──▶ rules ─�
 | `lua/sensei/jump.lua` | finds an installed jump plugin and its mapping without loading it, cached until `setup()`; names it in long `j`/`k`/`h`/`l` hints (built) |
 | `lua/sensei/suggest.lua` | per-hint-id cooldown (scaled by progress) and a global gap between hints, then `vim.notify` (built) |
 | `lua/sensei/stats.lua` | usage counts per command and shown hint, plus adoption scores, persisted to `stdpath("data")/sensei/stats.json`; renders the stats view with progress (built) |
-| `plugin/sensei.lua` | `:Sensei` user command (enable, disable, stats, reset) |
+| `lua/sensei/exercises.lua` | one fixed exercise per tracked hint id, and a pure `pick` that orders a round by score (built) |
+| `lua/sensei/practice.lua` | practice round in a scratch buffer in a new tab: counts typed keys with its own `vim.on_key` namespace while the buffer lives, checks the goal from scheduled autocmds, and tells `capture` to ignore the buffer (built) |
+| `plugin/sensei.lua` | `:Sensei` user command (enable, disable, stats, reset, practice) |
 
 ## Key decisions to confirm (TODO(verify))
 - Decided in ADR 0002: capture via `vim.on_key` typed keys only; Normal mode only (widened by ADR 0006, and to Insert-mode editing keys); detection on each key with a cheap pure check.

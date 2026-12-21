@@ -37,6 +37,19 @@ T["jjjjjl gives exactly one hint"] = function()
   eq(m[1]:find("try 5j", 1, true) ~= nil, true)
 end
 
+T["an ignored buffer gives no hint and no counts"] = function()
+  child.lua("require('sensei.capture').ignore(vim.api.nvim_get_current_buf())")
+  child.type_keys("jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+  eq(child.lua_get("require('sensei.stats').snapshot().keys"), {})
+
+  child.lua("require('sensei.capture').ignore(nil)")
+  child.type_keys("gg", "jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+end
+
 T["5j does not fire"] = function()
   child.type_keys("5jl")
   child.lua("vim.wait(100)")

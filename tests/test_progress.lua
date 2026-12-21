@@ -117,9 +117,9 @@ T["report sorts by score and picks the most hinted unmastered habit"] = function
   }
   local entries, next_label = progress.report(data)
   eq(entries, {
-    { label = "dd -> {n}dd", percent = 20, mastered = false },
-    { label = "$a -> A", percent = 59, mastered = false },
-    { label = "j -> {n}j", percent = 90, mastered = true },
+    { id = "repeat_dd", label = "dd -> {n}dd", percent = 20, mastered = false },
+    { id = "seq_$a", label = "$a -> A", percent = 59, mastered = false },
+    { id = "repeat_j", label = "j -> {n}j", percent = 90, mastered = true },
   })
   eq(next_label, "$a -> A")
 end

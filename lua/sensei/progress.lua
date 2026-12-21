@@ -113,6 +113,7 @@ function M.miss(hint_id)
 end
 
 ---@class sensei.ProgressEntry
+---@field id string the hint id
 ---@field label string
 ---@field percent integer
 ---@field mastered boolean
@@ -138,7 +139,8 @@ function M.report(data)
   for i, id in ipairs(ids) do
     local score = data.scores[id]
     local mastered = score >= MASTERED_AT
-    entries[i] = { label = TRACKED[id].label, percent = math.floor(score * 100 + 0.5), mastered = mastered }
+    local percent = math.floor(score * 100 + 0.5)
+    entries[i] = { id = id, label = TRACKED[id].label, percent = percent, mastered = mastered }
     local hints = data.hints[id] or 0
     if not mastered and hints > most then
       next_label, most = TRACKED[id].label, hints

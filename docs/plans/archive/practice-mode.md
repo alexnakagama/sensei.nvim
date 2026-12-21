@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Practice mode
 **Goal:** `:Sensei practice` runs a round of 5 short exercises on the user's weakest habits, in a scratch buffer.
 **ADR:** 0012 (to write); builds on 0002, 0004, 0007.

@@ -45,4 +45,9 @@ function M.reset_stats()
   stats.delete()
 end
 
+---Start a practice round on your weakest habits.
+function M.practice()
+  require("sensei.practice").open()
+end
+
 return M

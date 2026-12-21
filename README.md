@@ -17,6 +17,7 @@ sensei only observes: it never remaps or swallows your keys.
   `$a` (`A`) and `d$` (`D`).
 - **Adoption tracking**: a hint slows down, then goes quiet, as you pick up the better command.
 - **Jump plugin awareness**: long runs can name your installed jump plugin and its mapping.
+- **Practice mode**: short exercises on your weakest habits, in a scratch buffer.
 - **Usage stats**: your most used commands, hints shown and progress, kept across sessions.
 - **No spam**: hints are rate-limited, and every rule can be turned off.
 
@@ -55,12 +56,13 @@ Nothing is observed until you call `setup()` or run `:Sensei enable`.
 
 ## Commands
 
-| Command           | Description                                        |
-| ----------------- | -------------------------------------------------- |
-| `:Sensei enable`  | Start observing keys                               |
-| `:Sensei disable` | Stop observing keys                                |
-| `:Sensei stats`   | Open the stats view (`q` closes it)                |
-| `:Sensei reset`   | Delete all stats and progress, in memory and on disk |
+| Command            | Description                                          |
+| ------------------ | ---------------------------------------------------- |
+| `:Sensei enable`   | Start observing keys                                 |
+| `:Sensei disable`  | Stop observing keys                                  |
+| `:Sensei stats`    | Open the stats view (`q` closes it)                  |
+| `:Sensei reset`    | Delete all stats and progress, in memory and on disk |
+| `:Sensei practice` | Start a practice round in a new tab                  |
 
 ## Hints
 
@@ -187,6 +189,28 @@ better command raises it and repeating the old habit lowers it.
 `:Sensei stats` lists the scores, lowest first, and names the habit to work on next. Adoption
 tracking needs `stats = true`.
 
+## Practice
+
+`:Sensei practice` opens a new tab with a round of 5 exercises. Your unmastered habits come first,
+lowest score first, then habits without a score, then mastered ones. The winbar gives the goal and
+a key limit:
+
+```
+1/5  Go to line 6  (max 3 keys)  <CR> restart  <Tab> skip  q quit
+```
+
+An exercise is solved when you reach the goal in Normal mode, within the limit and without typing
+the old habit. Reaching it the slow way reloads the exercise and shows the better keys. Every key
+counts toward the limit, so after a mistake press `<CR>` to start over. After the last exercise, a
+summary lists each one with its answer.
+
+Practice works without `setup()`, while sensei is disabled and with `stats = false`. Keys typed in
+the practice buffer give no hints and do not change your stats or scores, and results are not
+saved.
+
+Autopairs or completion plugins can change what an Insert mode exercise types; press `<Tab>` to
+skip it.
+
 ## Data and privacy
 
 Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds command names,
@@ -204,6 +228,7 @@ sensei.enable()
 sensei.disable()
 sensei.stats()
 sensei.reset_stats()
+sensei.practice()
 ```
 
 ## Development

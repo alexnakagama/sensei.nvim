@@ -119,4 +119,31 @@ T["shown hint is counted"] = function()
   eq(snap().hints, { repeat_j = 1 })
 end
 
+local function use_three_times(keys)
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { string.rep("ax", 10) })
+  for _ = 1, 3 do
+    child.type_keys("0", keys, "<Esc>")
+  end
+  child.lua("vim.wait(100)")
+end
+
+T["$a three times gives one hint"] = function()
+  use_three_times("$a")
+  local m = msgs()
+  eq(#m, 1)
+  eq(m[1]:find("try A instead of $a", 1, true) ~= nil, true)
+  eq(snap().hints["seq_$a"], 1)
+end
+
+T["fxi three times is silent"] = function()
+  use_three_times("fxi")
+  eq(msgs(), {})
+end
+
+T["disabled sequences rule stays silent"] = function()
+  child.lua("require('sensei').setup({ rules = { sequences = false } })")
+  use_three_times("$a")
+  eq(msgs(), {})
+end
+
 return T

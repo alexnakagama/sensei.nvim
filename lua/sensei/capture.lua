@@ -53,7 +53,7 @@ local function handle(typed)
     if opts.rules[rule.id] ~= false then
       local result = rule.feed(states[i], typed, now, opts)
       if result then
-        suggest.emit("repeat_" .. result.key, rule.format(result))
+        suggest.emit(rule.hint_id(result), rule.format(result))
       end
     end
   end

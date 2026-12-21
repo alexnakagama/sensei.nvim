@@ -13,10 +13,11 @@ local M = {}
 
 ---@class sensei.Rule
 ---@field id string
----@field new_state fun(): sensei.RepeatState
----@field reset fun(state: sensei.RepeatState)
----@field feed fun(state: sensei.RepeatState, key: string, now_ms: number, opts?: table): sensei.RepeatResult|nil
----@field format fun(result: sensei.RepeatResult): string
+---@field new_state fun(): table
+---@field reset fun(state: table)
+---@field feed fun(state: table, key: string, now_ms: number, opts?: table): table|nil
+---@field format fun(result: table): string
+---@field hint_id fun(result: table): string  cooldown and stats id of a result
 
 local DEFAULTS = { threshold = 4, idle_ms = 1000 }
 
@@ -41,6 +42,10 @@ function M.new(id, keys, format)
   end
 
   local rule = { id = id, format = format }
+
+  function rule.hint_id(result)
+    return "repeat_" .. result.key
+  end
 
   function rule.new_state()
     return { key = nil, len = 0, last_ms = 0, counted = false, digits = false }

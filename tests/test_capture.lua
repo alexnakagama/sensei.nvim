@@ -275,4 +275,77 @@ T["jump = false leaves the hint unchanged"] = function()
   eq(run_j(9), "[sensei] try 9j instead of jjjjjjjjj")
 end
 
+local function insert_keys(...)
+  child.type_keys("i", ...)
+  child.lua("vim.wait(100)")
+end
+
+local BS_HINT = "[sensei] try <C-w> (word) or <C-u> (line) instead of 6 <BS>"
+
+T["six <BS> then a letter gives one hint"] = function()
+  insert_keys("abcdefgh", string.rep("<BS>", 6), "x")
+  eq(msgs(), { BS_HINT })
+end
+
+T["five <BS> is silent"] = function()
+  insert_keys("abcdefgh", string.rep("<BS>", 5), "x")
+  eq(msgs(), {})
+end
+
+T["disabled repeat_insert rule stays silent"] = function()
+  child.lua("require('sensei').setup({ rules = { repeat_insert = false } })")
+  insert_keys("abcdefgh", string.rep("<BS>", 6), "x")
+  eq(msgs(), {})
+end
+
+T["six <Down> in Insert mode hints"] = function()
+  insert_keys(string.rep("<Down>", 6), "x")
+  eq(#msgs(), 1)
+end
+
+T["<Down> in a popup menu does not hint"] = function()
+  child.lua([[vim.keymap.set("i", "<F2>", function()
+    vim.fn.complete(vim.fn.col("."), { "aa", "bb", "cc" })
+  end)]])
+  insert_keys("<F2>", string.rep("<Down>", 6))
+  eq(child.fn.pumvisible(), 1)
+  eq(msgs(), {})
+end
+
+T["mapped <Down> does not hint"] = function()
+  child.lua("vim.keymap.set('i', '<Down>', '<Down>')")
+  insert_keys(string.rep("<Down>", 6), "x")
+  eq(msgs(), {})
+end
+
+T["<BS> outside a normal buffer does not hint"] = function()
+  child.lua("vim.bo.buftype = 'nofile'")
+  insert_keys("abcdefgh", string.rep("<BS>", 6), "x")
+  eq(msgs(), {})
+end
+
+T["Insert mode ends a Normal-mode run"] = function()
+  child.type_keys("jj", "i<Esc>", "jj", "l")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
+T["stats hold no Insert keys or typed text"] = function()
+  insert_keys("qzv", string.rep("<BS>", 6), "<Left><C-w><C-u><Esc>")
+  for id in pairs(snap().keys) do
+    eq(id:find("i_", 1, true), nil)
+  end
+  eq(snap().keys.q, nil)
+  eq(snap().keys.z, nil)
+  eq(snap().keys.v, nil)
+  eq(snap().hints, { ["repeat_i_<BS>"] = 1 })
+end
+
+T["<C-w> after a <BS> hint raises the score"] = function()
+  insert_keys("abcdefgh", string.rep("<BS>", 6), "x")
+  eq(score("repeat_i_<BS>"), 0)
+  child.type_keys("<C-w>")
+  eq(score("repeat_i_<BS>"), 0.2)
+end
+
 return T

@@ -76,6 +76,13 @@ T["a better command raises the operator shortcut scores"] = function()
   eq(stats.snapshot().scores, { ["seq_d$"] = 0.2, seq_bdw = 0.2 })
 end
 
+T["<C-w> and <C-u> raise the <BS> score"] = function()
+  progress.miss("repeat_i_<BS>")
+  hits(1, "i_<C-w>")
+  hits(1, "i_<C-u>")
+  eq(math.abs(stats.score("repeat_i_<BS>") - 0.36) < 1e-9, true)
+end
+
 T["a sequence result counts as three misses"] = function()
   stats.set_score("seq_xi", 1)
   eq(progress.miss("seq_xi"), nil)

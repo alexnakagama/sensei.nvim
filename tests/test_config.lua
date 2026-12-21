@@ -49,10 +49,24 @@ T["rejects out-of-range numbers"] = function()
   eq(#notes, 2)
 end
 
+T["insert_threshold has a default and can be set"] = function()
+  eq(config.setup({}).insert_threshold, 6)
+  eq(config.setup({ insert_threshold = 9 }).insert_threshold, 9)
+  eq(#notes, 0)
+end
+
+T["bad insert_threshold warns and falls back"] = function()
+  eq(config.setup({ insert_threshold = 0 }), config.defaults)
+  eq(config.setup({ insert_threshold = 1.5 }), config.defaults)
+  eq(config.setup({ insert_threshold = "x" }), config.defaults)
+  eq(#notes, 3)
+end
+
 T["rules default to enabled and can be toggled off"] = function()
-  eq(config.defaults.rules, { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true })
+  local all = { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true, repeat_insert = true }
+  eq(config.defaults.rules, all)
   local o = config.setup({ rules = { repeat_hl = false } })
-  eq(o.rules, { repeat_jk = true, repeat_hl = false, sequences = true, repeat_cmd = true })
+  eq(o.rules, vim.tbl_extend("force", all, { repeat_hl = false }))
   eq(#notes, 0)
 end
 

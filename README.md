@@ -1,7 +1,7 @@
 # sensei.nvim
 
-A Neovim plugin with a learning mode. It watches the Normal mode commands you actually use and
-suggests better ones.
+A Neovim plugin with a learning mode. It watches the Normal mode commands you actually use, plus
+repeated editing keys in Insert mode, and suggests better ones.
 
 ```
 [sensei] try 5j instead of jjjjj
@@ -90,7 +90,21 @@ same one again after a pause).
 | `bde`                     | `diw`, inside a word                           | `sequences`  |
 | `bcw`                     | `ciw`, inside a word                           | `sequences`  |
 
-Repeat hints need a run of at least `threshold` commands (4 by default). `sequences` hints appear
+In Insert mode:
+
+| You press                   | sensei suggests                                   | Rule            |
+| --------------------------- | ------------------------------------------------- | --------------- |
+| `<BS>` or `<C-h>` 6 times   | `<C-w>` (word) or `<C-u>` (line)                  | `repeat_insert` |
+| `<Del>` 6 times             | `<Esc>`, then `dw` or `D`                         | `repeat_insert` |
+| `<Left>`, `<Right>` 6 times | `<S-Left>`, `<S-Right>`, or `<Esc>` then a motion | `repeat_insert` |
+| `<Up>`, `<Down>` 6 times    | `<Esc>`, then `6k`, `6j`                          | `repeat_insert` |
+
+Insert mode hints need a run of at least `insert_threshold` keys. `<Up>` and `<Down>` are ignored
+while the popup menu is visible or when you have mapped them in Insert mode, and nothing is
+watched in Insert mode in special buffers such as prompts and terminals. Text you type is never
+recorded, and Insert mode keys are not counted in the stats.
+
+In Normal mode, repeat hints need a run of at least `threshold` commands (4 by default). `sequences` hints appear
 on every third use of the key pair or command. Typing a count, such as `5j`, never triggers a
 hint.
 
@@ -116,6 +130,7 @@ These are the defaults. You only need to pass what you want to change.
 require("sensei").setup({
   enabled = true,      -- start observing on setup
   threshold = 4,       -- minimum run length that triggers a hint
+  insert_threshold = 6, -- the same, for keys in Insert mode
   idle_ms = 1000,      -- a run ends after this much idle time
   cooldown_ms = 10000, -- minimum time between hints of the same kind
   gap_ms = 5000,       -- minimum time between any two hints
@@ -128,6 +143,7 @@ require("sensei").setup({
     repeat_hl = true,
     sequences = true,
     repeat_cmd = true,
+    repeat_insert = true,
   },
 })
 ```
@@ -145,7 +161,7 @@ require("sensei").setup({ enabled = false })               -- until :Sensei enab
 
 ## Adoption tracking
 
-For `j`, `k`, `x`, `dd` and every `sequences` shortcut, sensei keeps a score from 0 to 100%. Using the
+For `j`, `k`, `x`, `dd`, Insert mode `<BS>` and every `sequences` shortcut, sensei keeps a score from 0 to 100%. Using the
 better command raises it and repeating the old habit lowers it.
 
 | Score      | Effect on the hint     |
@@ -160,7 +176,7 @@ tracking needs `stats = true`.
 ## Data and privacy
 
 Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds command names,
-counts and scores, not the text you edit. Nothing is sent anywhere.
+counts and scores, not the text you edit or type. Nothing is sent anywhere.
 
 Set `stats = false` to record nothing, or run `:Sensei reset` to delete the file.
 

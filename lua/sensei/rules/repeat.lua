@@ -18,6 +18,7 @@ local M = {}
 ---@field feed fun(state: table, cmd: sensei.Command, now_ms: number, opts?: table): table|nil  copy, don't keep `cmd`
 ---@field format fun(result: table, jump?: string): string  `jump` names a jump plugin
 ---@field jump? boolean  the hint can name a jump plugin
+---@field insert? boolean  fed Insert-mode keys
 ---@field hint_id fun(result: table): string  cooldown and stats id of a result
 
 local DEFAULTS = { threshold = 4, idle_ms = 1000 }
@@ -35,8 +36,10 @@ end
 ---@param id string
 ---@param watch string[]|fun(cmd: sensei.Command): boolean  commands whose repetition this rule watches
 ---@param format fun(result: sensei.RepeatResult, jump?: string): string
+---@param threshold_key? string  option holding the minimum run length, `threshold` by default
 ---@return sensei.Rule
-function M.new(id, watch, format)
+function M.new(id, watch, format, threshold_key)
+  threshold_key = threshold_key or "threshold"
   if type(watch) ~= "function" then
     local ids = {}
     for _, k in ipairs(watch) do
@@ -63,7 +66,7 @@ function M.new(id, watch, format)
 
   ---Feed one command. Returns a result when a run >= threshold ends.
   function rule.feed(state, cmd, now_ms, opts)
-    local threshold = opts and opts.threshold or DEFAULTS.threshold
+    local threshold = opts and opts[threshold_key] or DEFAULTS.threshold
     local idle_ms = opts and opts.idle_ms or DEFAULTS.idle_ms
 
     local result

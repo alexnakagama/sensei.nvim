@@ -3,6 +3,7 @@ local M = {}
 ---@class sensei.Config
 ---@field enabled boolean
 ---@field threshold integer  minimum run length that triggers a hint
+---@field insert_threshold integer  `threshold` for Insert-mode runs
 ---@field idle_ms integer    a run ends after this much idle time
 ---@field cooldown_ms integer minimum time between hints of the same rule
 ---@field stats boolean     count keys and hints, persisted across sessions
@@ -16,6 +17,7 @@ local M = {}
 M.defaults = {
   enabled = true,
   threshold = 4,
+  insert_threshold = 6,
   idle_ms = 1000,
   cooldown_ms = 10000,
   stats = true,
@@ -23,7 +25,13 @@ M.defaults = {
   gap_ms = 5000,
   jump = true,
   jump_threshold = 8,
-  rules = { repeat_jk = true, repeat_hl = true, sequences = true, repeat_cmd = true },
+  rules = {
+    repeat_jk = true,
+    repeat_hl = true,
+    sequences = true,
+    repeat_cmd = true,
+    repeat_insert = true,
+  },
 }
 
 ---@type sensei.Config
@@ -42,7 +50,7 @@ local function check(opts)
   validate("enabled", opts.enabled, "boolean")
   validate("stats", opts.stats, "boolean")
   validate("adaptive", opts.adaptive, "boolean")
-  for _, key in ipairs({ "threshold", "idle_ms", "cooldown_ms", "gap_ms", "jump_threshold" }) do
+  for _, key in ipairs({ "threshold", "insert_threshold", "idle_ms", "cooldown_ms", "gap_ms", "jump_threshold" }) do
     validate(key, opts[key], "number")
     if opts[key] < 0 or opts[key] ~= math.floor(opts[key]) then
       error(key .. ": expected a non-negative integer, got " .. tostring(opts[key]), 0)
@@ -62,8 +70,10 @@ local function check(opts)
       error("rules." .. name .. ": expected boolean, got " .. type(value), 0)
     end
   end
-  if opts.threshold < 1 then
-    error("threshold: expected an integer >= 1, got " .. tostring(opts.threshold), 0)
+  for _, key in ipairs({ "threshold", "insert_threshold" }) do
+    if opts[key] < 1 then
+      error(key .. ": expected an integer >= 1, got " .. tostring(opts[key]), 0)
+    end
   end
 end
 

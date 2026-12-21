@@ -5,4 +5,5 @@ return {
   require("sensei.rules.repeat_hl"),
   require("sensei.rules.sequences"),
   require("sensei.rules.repeat_cmd"),
+  require("sensei.rules.repeat_insert"),
 }

@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Insert-mode habits
 **Goal:** hint when `<BS>`, `<Del>` or an arrow key is repeated in Insert mode, without ever recording typed text.
 **ADR:** 0010 (to write); builds on 0002, 0003, 0006, 0007.

@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **partly built**. Key capture, a rule registry, a command parser, repeated `j`/`k`, `h`/`l` and command detection, two-key sequences, hints, usage stats, adoption tracking and jump-plugin hints work (see ADRs 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009). Other rules are still planned (TODO(verify)).
+> Status: **partly built**. Key capture, a rule registry, a command parser, repeated `j`/`k`, `h`/`l` and command detection, two-key sequences, hints, usage stats, adoption tracking and jump-plugin hints work (see ADRs 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, [0010](decisions/0010-insert-habits.md)). Other rules are still planned (TODO(verify)).
 
 ## Pipeline
 
@@ -17,9 +17,10 @@ keypress ──vim.on_key──▶ capture ──▶ parser ──▶ rules ─�
 |---|---|
 | `lua/sensei/init.lua` | `setup(opts)`, enable/disable, public API |
 | `lua/sensei/config.lua` | defaults, merging and validating user options |
-| `lua/sensei/capture.lua` | `vim.on_key` handler (built); feeds typed keys to the parser in Normal and operator-pending mode, and whole commands to rules and stats |
+| `lua/sensei/capture.lua` | `vim.on_key` handler (built); feeds typed keys to the parser in Normal and operator-pending mode, and whole commands to rules and stats; in Insert mode feeds `insert.lua` commands to rules with `insert = true` only, never to stats counts |
 | `lua/sensei/parser.lua` | pure parser: typed keys to commands `{ id, arg, counted }` (built) |
-| `lua/sensei/rules/` | `init.lua` is the static rule registry; `repeat.lua` is the run-detection factory; `repeat_jk`, `repeat_hl`, `repeat_cmd` (`dd`, `dw`, `x`, `w`, `fx`) and `sequences` (key pairs and single commands: `$a` → `A`, `d$` → `D` and similar) are built, others planned. Each rule has a pure `feed(state, cmd, now_ms, opts)`, its own `format` and a `hint_id` |
+| `lua/sensei/insert.lua` | pure classifier: one typed Insert-mode key to a prebuilt command (`i_<BS>`, arrows and so on); every other key is one shared `OTHER`, so typed text stays inside (built) |
+| `lua/sensei/rules/` | `init.lua` is the static rule registry; `repeat.lua` is the run-detection factory; `repeat_jk`, `repeat_hl`, `repeat_cmd` (`dd`, `dw`, `x`, `w`, `fx`) and `sequences` (key pairs and single commands: `$a` → `A`, `d$` → `D` and similar) and `repeat_insert` (`<BS>`, `<Del>` and arrows in Insert mode) are built, others planned. Each rule has a pure `feed(state, cmd, now_ms, opts)`, its own `format` and a `hint_id` |
 | `lua/sensei/progress.lua` | one adoption score per tracked hint id: a better command raises it, a rule result lowers it and gets a cooldown scale, or silence once mastered (built) |
 | `lua/sensei/jump.lua` | finds an installed jump plugin and its mapping without loading it, cached until `setup()`; names it in long `j`/`k`/`h`/`l` hints (built) |
 | `lua/sensei/suggest.lua` | per-hint-id cooldown (scaled by progress) and a global gap between hints, then `vim.notify` (built) |
@@ -27,7 +28,7 @@ keypress ──vim.on_key──▶ capture ──▶ parser ──▶ rules ─�
 | `plugin/sensei.lua` | `:Sensei` user command (enable, disable, stats, reset) |
 
 ## Key decisions to confirm (TODO(verify))
-- Decided in ADR 0002: capture via `vim.on_key` typed keys only; Normal mode only (widened by ADR 0006); detection on each key with a cheap pure check.
+- Decided in ADR 0002: capture via `vim.on_key` typed keys only; Normal mode only (widened by ADR 0006, and to Insert-mode editing keys); detection on each key with a cheap pure check.
 - Decided in ADR 0004: persistence is JSON via `vim.json`, merged on write, flushed on `VimLeavePre` and every 60 s if dirty.
 - Decided in ADR 0007: adoption is a moving average per hint id; `stats = false` turns it off.
 - Decided in ADR 0008: jump plugins are named in long-run hints, detected without `require`.

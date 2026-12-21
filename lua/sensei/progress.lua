@@ -10,11 +10,13 @@ local SLOW_AT, MASTERED_AT = 0.5, 0.8
 local SLOW_SCALE = 6
 
 -- Hint id to the better command (`counted`: the same command with a count) and its label.
+-- `also` is a second better command.
 local TRACKED = {
   repeat_j = { counted = "j", label = "j -> {n}j" },
   repeat_k = { counted = "k", label = "k -> {n}k" },
   repeat_x = { counted = "x", label = "x -> {n}x" },
   repeat_dd = { counted = "dd", label = "dd -> {n}dd" },
+  ["repeat_i_<BS>"] = { better = "i_<C-w>", also = "i_<C-u>", label = "<BS> -> <C-w>" },
   ["seq_$a"] = { better = "A", label = "$a -> A", weight = sequences.MIN_USES },
   ["seq_^i"] = { better = "I", label = "^i -> I", weight = sequences.MIN_USES },
   seq_xi = { better = "s", label = "xi -> s", weight = sequences.MIN_USES },
@@ -34,6 +36,9 @@ for id, entry in pairs(TRACKED) do
     BY_COUNTED[entry.counted] = id
   else
     BY_BETTER[entry.better] = id
+  end
+  if entry.also then
+    BY_BETTER[entry.also] = id
   end
 end
 

@@ -1,5 +1,6 @@
 local config = require("sensei.config")
 local rules = require("sensei.rules")
+local stats = require("sensei.stats")
 local suggest = require("sensei.suggest")
 
 local M = {}
@@ -10,6 +11,8 @@ local ns = vim.api.nvim_create_namespace("sensei_capture")
 local attached = false
 local errors = 0
 local states = {}
+-- True while count digits were typed and no command key has consumed them yet.
+local pending_count = false
 
 local function build_states()
   states = {}
@@ -30,12 +33,21 @@ local function handle(typed)
     return
   end
   if vim.api.nvim_get_mode().mode ~= "n" then
+    pending_count = false
     for i, rule in ipairs(rules) do
       rule.reset(states[i])
     end
     return
   end
   local opts = config.options
+  if opts.stats then
+    if typed:match("^%d$") and (typed ~= "0" or pending_count) then
+      pending_count = true
+    else
+      stats.record(typed, pending_count)
+      pending_count = false
+    end
+  end
   local now = now_ms()
   for i, rule in ipairs(rules) do
     if opts.rules[rule.id] ~= false then
@@ -53,6 +65,7 @@ function M.attach()
   end
   attached = true
   errors = 0
+  pending_count = false
   build_states()
   vim.on_key(function(_, typed)
     local ok = pcall(handle, typed)

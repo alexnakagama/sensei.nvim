@@ -1,5 +1,6 @@
 local config = require("sensei.config")
 local capture = require("sensei.capture")
+local stats = require("sensei.stats")
 
 local M = {}
 
@@ -9,17 +10,37 @@ function M.setup(opts)
   config.setup(opts)
   if config.options.enabled then
     capture.attach()
+    if config.options.stats then
+      stats.start()
+    else
+      stats.stop()
+    end
   else
     capture.detach()
+    stats.stop()
   end
 end
 
 function M.enable()
   capture.attach()
+  if config.options.stats then
+    stats.start()
+  end
 end
 
 function M.disable()
   capture.detach()
+  stats.stop()
+end
+
+---Open the usage stats view.
+function M.stats()
+  stats.open()
+end
+
+---Clear the usage stats, in memory and on disk.
+function M.reset_stats()
+  stats.delete()
 end
 
 return M

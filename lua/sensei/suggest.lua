@@ -1,4 +1,5 @@
 local config = require("sensei.config")
+local stats = require("sensei.stats")
 
 local M = {}
 
@@ -26,6 +27,9 @@ function M.emit(rule_id, msg)
     return false
   end
   last[rule_id] = now
+  if config.options.stats then
+    stats.hint(rule_id)
+  end
   vim.schedule(function()
     vim.notify("[sensei] " .. msg, vim.log.levels.INFO)
   end)

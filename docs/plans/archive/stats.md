@@ -1,3 +1,5 @@
+Status: done 2026-12-21
+
 # Usage stats
 **Goal:** count typed Normal-mode keys, count-prefixed motions and shown hints; persist across sessions; show with `:Sensei stats`, clear with `:Sensei reset`.
 **ADR:** `docs/decisions/0002-key-capture.md`, `docs/decisions/0003-rule-registry.md` (capture shape, Normal-only, typed keys)

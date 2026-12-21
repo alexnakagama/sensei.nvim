@@ -11,11 +11,15 @@ local T = new_set({
   hooks = {
     pre_case = function()
       child.restart({ "-u", "tests/minimal_init.lua" })
-      child.lua([[
+      child.lua(
+        [[
+        vim.env.XDG_DATA_HOME = ...
         _G.msgs = {}
         vim.notify = function(m) table.insert(_G.msgs, m) end
         require("sensei").setup()
-      ]])
+      ]],
+        { vim.fn.tempname() }
+      )
       child.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" })
     end,
     post_case = function()
@@ -80,6 +84,39 @@ T["disabled rule stays silent"] = function()
   child.type_keys("llllllj")
   child.lua("vim.wait(100)")
   eq(msgs(), {})
+end
+
+local function snap()
+  return child.lua_get("require('sensei.stats').snapshot()")
+end
+
+T["stats count keys and count-prefixed keys"] = function()
+  child.type_keys("jj5jx")
+  local s = snap()
+  eq(s.keys.j, 3)
+  eq(s.counted.j, 1)
+  eq(s.keys["5"], nil)
+  eq(s.keys.x, 1)
+end
+
+T["stats = false records nothing"] = function()
+  child.lua("require('sensei').setup({ stats = false })")
+  child.type_keys("jj5jx")
+  local s = snap()
+  eq(s.keys, {})
+  eq(s.hints, {})
+end
+
+T["insert-mode text is not counted"] = function()
+  child.type_keys("iabc<Esc>")
+  local s = snap()
+  eq(s.keys.a, nil)
+  eq(s.keys.i, 1)
+end
+
+T["shown hint is counted"] = function()
+  child.type_keys("jjjjjl")
+  eq(snap().hints, { repeat_j = 1 })
 end
 
 return T

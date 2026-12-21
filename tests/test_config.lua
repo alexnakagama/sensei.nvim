@@ -67,4 +67,16 @@ T["non-boolean rule value warns and falls back"] = function()
   eq(#notes, 1)
 end
 
+T["stats defaults to true"] = function()
+  eq(config.setup({}).stats, true)
+  eq(config.setup({ stats = false }).stats, false)
+  eq(#notes, 0)
+end
+
+T["non-boolean stats warns and falls back"] = function()
+  eq(config.setup({ stats = "yes" }), config.defaults)
+  eq(#notes, 1)
+  eq(notes[1].level, vim.log.levels.WARN)
+end
+
 return T

@@ -5,6 +5,7 @@ local M = {}
 ---@field threshold integer  minimum run length that triggers a hint
 ---@field idle_ms integer    a run ends after this much idle time
 ---@field cooldown_ms integer minimum time between hints of the same rule
+---@field stats boolean     count keys and hints, persisted across sessions
 ---@field rules table<string, boolean> enable/disable built-in rules by id
 
 ---@type sensei.Config
@@ -13,6 +14,7 @@ M.defaults = {
   threshold = 4,
   idle_ms = 1000,
   cooldown_ms = 10000,
+  stats = true,
   rules = { repeat_jk = true, repeat_hl = true },
 }
 
@@ -30,6 +32,7 @@ end
 ---@param opts table
 local function check(opts)
   validate("enabled", opts.enabled, "boolean")
+  validate("stats", opts.stats, "boolean")
   for _, key in ipairs({ "threshold", "idle_ms", "cooldown_ms" }) do
     validate(key, opts[key], "number")
     if opts[key] < 0 or opts[key] ~= math.floor(opts[key]) then

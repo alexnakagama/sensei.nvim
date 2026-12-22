@@ -38,6 +38,10 @@ M.defaults = {
 ---@type sensei.Config
 M.options = vim.deepcopy(M.defaults)
 
+---Why the last `setup()` fell back to the defaults.
+---@type string?
+M.error = nil
+
 local function validate(name, value, expected)
   if vim.fn.has("nvim-0.11") == 1 then
     vim.validate(name, value, expected)
@@ -83,7 +87,9 @@ end
 function M.setup(opts)
   local merged = vim.tbl_deep_extend("force", M.defaults, opts or {})
   local ok, err = pcall(check, merged)
+  M.error = nil
   if not ok then
+    M.error = tostring(err)
     vim.notify("[sensei] invalid config, using defaults: " .. tostring(err), vim.log.levels.WARN)
     merged = vim.deepcopy(M.defaults)
   end

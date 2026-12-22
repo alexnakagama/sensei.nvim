@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install stylua and selene
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL -o stylua.zip https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64.zip
+          curl -sSfL -o selene.zip https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-linux.zip
+          unzip -o stylua.zip -d "$HOME/.local/bin"
+          unzip -o selene.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/stylua" "$HOME/.local/bin/selene"
+          rm stylua.zip selene.zip
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: make lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim: [v0.10.0, v0.11.5, stable]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.nvim }}
+      - run: make test

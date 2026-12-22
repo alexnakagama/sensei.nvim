@@ -15,6 +15,8 @@ local MAX_ERRORS = 3
 local ns = vim.api.nvim_create_namespace("sensei_capture")
 local attached = false
 local errors = 0
+---@type string?
+local last_error
 local states = {}
 local parser_state = parser.new_state()
 local visual_state = visual.new_state()
@@ -178,12 +180,14 @@ function M.attach()
   end
   attached = true
   errors = 0
+  last_error = nil
   parser.reset(parser_state)
   visual.reset(visual_state)
   build_states()
   vim.on_key(function(_, typed)
-    local ok = pcall(handle, typed)
+    local ok, err = pcall(handle, typed)
     if not ok then
+      last_error = tostring(err)
       errors = errors + 1
       if errors >= MAX_ERRORS then
         -- Detach outside the handler, never from inside on_key.
@@ -210,6 +214,12 @@ end
 ---@param buf integer?
 function M.ignore(buf)
   ignored = buf
+end
+
+---The last failure of the key handler since `attach()`.
+---@return string?
+function M.last_error()
+  return last_error
 end
 
 ---@return boolean

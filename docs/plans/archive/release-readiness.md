@@ -1,3 +1,5 @@
+Status: done 2026-12-22
+
 # Release readiness: `:checkhealth`, `:help`, Neovim 0.10 CI
 
 **Goal:** a new user can diagnose sensei with `:checkhealth sensei`, read `:help sensei`, and trust the 0.10+ claim.

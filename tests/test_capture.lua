@@ -414,4 +414,20 @@ T["stats hold no Visual operator"] = function()
   eq(snap().keys.w, nil)
 end
 
+T["last_error keeps a handler failure until the next attach"] = function()
+  local function last_error()
+    return child.lua_get("require('sensei.capture').last_error()")
+  end
+  child.type_keys("jl")
+  eq(last_error(), vim.NIL)
+
+  child.lua("require('sensei.stats').record = function() error('boom') end")
+  child.type_keys("j")
+  eq(last_error():find("boom", 1, true) ~= nil, true)
+
+  child.lua("require('sensei.capture').detach()")
+  child.lua("require('sensei.capture').attach()")
+  eq(last_error(), vim.NIL)
+end
+
 return T

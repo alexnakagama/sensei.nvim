@@ -54,6 +54,10 @@ lua require("sensei").setup()
 
 Nothing is observed until you call `setup()` or run `:Sensei enable`.
 
+## Help
+
+`:help sensei` is the full reference. If something does not work, run `:checkhealth sensei`.
+
 ## Commands
 
 | Command            | Description                                          |

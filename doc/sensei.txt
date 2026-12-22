@@ -1,0 +1,236 @@
+*sensei.txt*	Learn better Neovim motions and commands
+
+sensei watches the Normal mode commands you use, plus repeated editing keys in
+Insert mode and some Visual mode habits, and suggests better ones: >
+	[sensei] try 5j instead of jjjjj
+<
+It only observes: it never remaps or swallows your keys. It needs Neovim 0.10
+or newer and has no runtime dependencies.
+
+==============================================================================
+CONTENTS						*sensei-contents*
+
+	1. Setup ........................... |sensei-setup|
+	2. Commands ........................ |sensei-commands|
+	3. Hints ........................... |sensei-hints|
+	4. Configuration ................... |sensei-config|
+	5. Adoption tracking ............... |sensei-adoption|
+	6. Practice ........................ |sensei-practice|
+	7. Data and privacy ................ |sensei-data|
+	8. Lua API ......................... |sensei-api|
+	9. Health check .................... |sensei-health|
+
+==============================================================================
+1. Setup						*sensei* *sensei-setup*
+
+Install the plugin with your plugin manager, then call: >lua
+	require("sensei").setup()
+<
+Nothing is observed until you call `setup()` or run |:Sensei-enable|.
+
+==============================================================================
+2. Commands					*:Sensei* *sensei-commands*
+
+:Sensei enable						*:Sensei-enable*
+	Start observing keys.
+
+:Sensei disable						*:Sensei-disable*
+	Stop observing keys.
+
+:Sensei stats						*:Sensei-stats*
+	Open the stats view; `q` closes it.
+
+:Sensei reset						*:Sensei-reset*
+	Delete all stats and progress, in memory and on disk.
+
+:Sensei practice					*:Sensei-practice*
+	Start a practice round in a new tab, see |sensei-practice|.
+
+==============================================================================
+3. Hints						*sensei-hints*
+
+A repeat hint appears once the run is over, that is, when you type a different
+command (or the same one again after a pause). Typing a count, such as `5j`,
+never triggers a hint. Hints are sent through |vim.notify()|.
+
+Repeated commands, in runs of at least |sensei-config-threshold|:
+
+	You type		sensei suggests			Rule ~
+	`jjjjj` `kkkkk`		`5j` `5k`			repeat_jk
+	`lllll`			`w` `e` or `f{char}`		repeat_hl
+	`hhhhh`			`b` or `F{char}`		repeat_hl
+	`xxxx`			`4x` or `dw`			repeat_cmd
+	`dddddddd`		`4dd`				repeat_cmd
+	`wwww` `eeee`		`f{char}` or `/{text}`		repeat_cmd
+	`bbbb`			`F{char}` or `?{text}`		repeat_cmd
+	`dwdwdwdw`		`4dw`, or `dw` then `.`		repeat_cmd
+	`fxfxfxfx`		`fx` once, then `;`		repeat_cmd
+	repeated `>` or `<`	the edit once, then `.`		repeat_cmd
+
+Shortcuts (rule `sequences`), hinted on every third use:
+
+	You type		sensei suggests ~
+	`$a`			`A`
+	`^i`			`I`
+	`xi`			`s`
+	`hx`			`X`
+	`d$` `c$` `y$`		`D` `C` `Y`
+	`bdw` `bde` `bcw`	`daw` `diw` `ciw`, inside a word
+
+Insert mode (rule `repeat_insert`), in runs of at least
+|sensei-config-insert_threshold|:
+
+	You press		sensei suggests ~
+	`<BS>` `<C-h>`		`<C-w>` (word) or `<C-u>` (line)
+	`<Del>`			`<Esc>`, then `dw` or `D`
+	`<Left>` `<Right>`	`<S-Left>` `<S-Right>`, or `<Esc>` and a motion
+	`<Up>` `<Down>`		`<Esc>`, then `6k` `6j`
+
+`<Up>` and `<Down>` are ignored while the popup menu is visible or when you
+have mapped them in Insert mode, and nothing is watched in Insert mode in
+special buffers such as prompts and terminals.
+
+Visual mode (rule `visual_ops`), hinted on every third use of each habit:
+
+	You type				sensei suggests ~
+	`v`, a text object, then `d` `c` `y`	the operator first: `diw`
+	`V`, then `d` `c` `y` `>` `<` `=`	the doubled operator: `dd`
+	`V`, `j` or `k` moves, the same ones	operator and motion: `d2j`
+
+`x` counts as `d`. Only a quick selection is matched: `gv`, mouse and
+blockwise selections, adjusted selections, a pause over
+|sensei-config-idle_ms|, a register and mapped operators are ignored, as are
+inner block objects such as `vi(`.
+
+							*sensei-jump*
+When a run of `h` `j` `k` `l` reaches |sensei-config-jump_threshold| and a jump
+plugin is installed, the hint names it too: >
+	[sensei] try 9j or flash (s) instead of jjjjjjjjj
+<
+Supported: flash.nvim, leap.nvim, hop.nvim and mini.jump2d. sensei never loads
+the plugin for you.
+
+==============================================================================
+4. Configuration					*sensei-config*
+
+These are the defaults; pass only what you want to change: >lua
+	require("sensei").setup({
+	  enabled = true,
+	  threshold = 4,
+	  insert_threshold = 6,
+	  idle_ms = 1000,
+	  cooldown_ms = 10000,
+	  gap_ms = 5000,
+	  stats = true,
+	  adaptive = true,
+	  jump = true,
+	  jump_threshold = 8,
+	  rules = {
+	    repeat_jk = true,
+	    repeat_hl = true,
+	    sequences = true,
+	    repeat_cmd = true,
+	    repeat_insert = true,
+	    visual_ops = true,
+	  },
+	})
+<
+An invalid option produces a warning, and all the defaults are used instead.
+
+enabled							*sensei-config-enabled*
+	Start observing keys on `setup()`.
+
+threshold					*sensei-config-threshold*
+	Minimum run length that triggers a repeat hint. At least 1.
+
+insert_threshold				*sensei-config-insert_threshold*
+	The same, for keys in Insert mode. At least 1.
+
+idle_ms							*sensei-config-idle_ms*
+	A run ends after this much idle time, in milliseconds.
+
+cooldown_ms					*sensei-config-cooldown_ms*
+	Minimum time between hints of the same kind, in milliseconds.
+
+gap_ms							*sensei-config-gap_ms*
+	Minimum time between any two hints, in milliseconds.
+
+stats							*sensei-config-stats*
+	Count commands and hints, saved across sessions.
+
+adaptive						*sensei-config-adaptive*
+	Show a hint less as you adopt the better command. Needs `stats`.
+
+jump							*sensei-config-jump*
+	Name an installed jump plugin in long-run hints, see |sensei-jump|.
+
+jump_threshold					*sensei-config-jump_threshold*
+	Minimum run length that names the jump plugin.
+
+rules							*sensei-config-rules*
+	Turn single rules off: >lua
+		require("sensei").setup({ rules = { repeat_hl = false } })
+<
+==============================================================================
+5. Adoption tracking					*sensei-adoption*
+
+For `j` `k` `x` `dd`, Insert mode `<BS>`, every `sequences` shortcut and the
+Visual mode habits, sensei keeps a score from 0 to 100%. Using the better
+command raises it and repeating the old habit lowers it.
+
+	Score		Effect on the hint ~
+	below 50%	normal cooldown
+	50% to 80%	cooldown six times longer
+	80% and up	silent (mastered)
+
+|:Sensei-stats| lists the scores, lowest first, and names the habit to work on
+next. Adoption tracking needs |sensei-config-stats|.
+
+==============================================================================
+6. Practice						*sensei-practice*
+
+|:Sensei-practice| opens a new tab with a round of 5 exercises. Your unmastered
+habits come first, lowest score first, then habits without a score, then
+mastered ones. The winbar gives the goal and a key limit. `<CR>` restarts the
+exercise, `<Tab>` skips it and `q` quits.
+
+An exercise is solved when you reach the goal in Normal mode, within the limit
+and without typing the old habit. Practice works without `setup()`, while
+sensei is disabled and with `stats = false`. It gives no hints, does not change
+your stats or scores, and results are not saved.
+
+Autopairs or completion plugins can change what an Insert mode exercise types;
+press `<Tab>` to skip it.
+
+==============================================================================
+7. Data and privacy					*sensei-data*
+
+Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds
+command names, counts and scores, not the text you edit or type. Insert and
+Visual mode keys are not counted. Nothing is sent anywhere.
+
+Set `stats = false` to record nothing, or run |:Sensei-reset| to delete the
+file.
+
+==============================================================================
+8. Lua API						*sensei-api*
+
+All functions are in `require("sensei")`:
+
+setup({opts})	Configure and start observing, see |sensei-config|.
+enable()	Same as |:Sensei-enable|.
+disable()	Same as |:Sensei-disable|.
+stats()		Same as |:Sensei-stats|.
+reset_stats()	Same as |:Sensei-reset|.
+practice()	Same as |:Sensei-practice|.
+
+==============================================================================
+9. Health check						*sensei-health*
+
+Run `:checkhealth sensei` when something does not work. It reports the Neovim
+version, whether key capture is on, errors in your config or in key capture,
+disabled rules, the stats file and the jump plugin. It only reads state.
+
+After an invalid `setup()`, |:Sensei-enable| uses the defaults.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

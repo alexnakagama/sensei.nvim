@@ -124,4 +124,12 @@ T["bad jump options warn and fall back"] = function()
   eq(#notes, 3)
 end
 
+T["error keeps the reason until a valid setup"] = function()
+  eq(config.error, nil)
+  config.setup({ threshold = 0 })
+  eq(config.error:find("threshold", 1, true) ~= nil, true)
+  config.setup()
+  eq(config.error, nil)
+end
+
 return T

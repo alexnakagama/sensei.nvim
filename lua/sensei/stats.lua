@@ -99,26 +99,45 @@ function M.path()
   return vim.fs.joinpath(vim.fn.stdpath("data"), "sensei", "stats.json")
 end
 
----Read and validate a stats file. Missing file -> nil; bad content -> nil + warn.
+---Read and validate a stats file, without notifying.
 ---@param file string
 ---@return sensei.StatsData?
-local function read_file(file)
+---@return "missing"|"ok"|"corrupt"
+local function decode(file)
   local fd = io.open(file, "r")
   if not fd then
-    return nil
+    return nil, "missing"
   end
   local raw = fd:read("*a")
   fd:close()
   local ok, data = pcall(vim.json.decode, raw)
   if not ok or type(data) ~= "table" or data.version ~= 1 or type(data.keys) ~= "table" then
-    vim.notify("[sensei] stats file is corrupt or has an unknown version; starting empty", vim.log.levels.WARN)
-    return nil
+    return nil, "corrupt"
   end
   data.counted = type(data.counted) == "table" and data.counted or {}
   data.hints = type(data.hints) == "table" and data.hints or {}
   data.scores = type(data.scores) == "table" and data.scores or {}
   data.since = tonumber(data.since) or os.time()
+  return data, "ok"
+end
+
+---Missing file -> nil; bad content -> nil + warn.
+---@param file string
+---@return sensei.StatsData?
+local function read_file(file)
+  local data, status = decode(file)
+  if status == "corrupt" then
+    vim.notify("[sensei] stats file is corrupt or has an unknown version; starting empty", vim.log.levels.WARN)
+  end
   return data
+end
+
+---The state of the stats file; loads nothing.
+---@param file? string
+---@return "missing"|"ok"|"corrupt"
+function M.check_file(file)
+  local _, status = decode(file or M.path())
+  return status
 end
 
 ---Load the stats file into totals.

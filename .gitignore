@@ -1,2 +1,3 @@
 deps/
 .claude/settings.local.json
+doc/tags

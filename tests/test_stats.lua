@@ -170,6 +170,24 @@ T["corrupt file warns once and starts empty"] = function()
   eq(stats.snapshot().keys, { x = 1 })
 end
 
+T["check_file reports the file state without notifying"] = function()
+  local f = tmp()
+  local notes, orig = 0, vim.notify
+  vim.notify = function()
+    notes = notes + 1
+  end
+  local missing = stats.check_file(f)
+  vim.fn.mkdir(vim.fs.dirname(f), "p")
+  vim.fn.writefile({ "{not json" }, f)
+  local corrupt = stats.check_file(f)
+  vim.fn.writefile({ vim.json.encode({ version = 1, keys = { j = 1 } }) }, f)
+  local ok = stats.check_file(f)
+  vim.notify = orig
+  eq({ missing, corrupt, ok }, { "missing", "corrupt", "ok" })
+  eq(notes, 0)
+  eq(stats.snapshot().keys, {})
+end
+
 T["delete removes file and resets"] = function()
   local f = tmp()
   stats.load(f)

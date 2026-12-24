@@ -3,7 +3,7 @@ if vim.g.loaded_sensei then
 end
 vim.g.loaded_sensei = true
 
-local subcommands = { "enable", "disable", "stats", "reset", "practice" }
+local subcommands = { "enable", "disable", "stats", "reset", "practice", "learn" }
 
 vim.api.nvim_create_user_command("Sensei", function(args)
   local sub = args.fargs[1]
@@ -18,8 +18,10 @@ vim.api.nvim_create_user_command("Sensei", function(args)
     vim.notify("[sensei] stats cleared")
   elseif sub == "practice" then
     require("sensei").practice()
+  elseif sub == "learn" then
+    require("sensei").learn()
   else
-    vim.notify("[sensei] usage: :Sensei enable|disable|stats|reset|practice", vim.log.levels.WARN)
+    vim.notify("[sensei] usage: :Sensei enable|disable|stats|reset|practice|learn", vim.log.levels.WARN)
   end
 end, {
   nargs = 1,

@@ -241,6 +241,13 @@ T["render appends progress and the next habit"] = function()
   eq(vim.tbl_contains(stats.render(data, {}), "Progress"), false)
 end
 
+T["render adds the lesson line only when given one"] = function()
+  local data = { version = 1, since = 0, keys = { j = 1 }, counted = {}, hints = {}, scores = {} }
+  local lines = stats.render(data, {}, nil, { label = "zz" })
+  eq(vim.list_slice(lines, #lines - 1), { "", "New to you: zz  (:Sensei learn)" })
+  eq(table.concat(stats.render(data), "\n"):find("New to you"), nil)
+end
+
 T["render keeps only the top 15 keys"] = function()
   local keys = {}
   for i = 1, 20 do
@@ -316,6 +323,19 @@ T["stats() opens a scratch split that q closes"] = function()
   eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 3, 4, false)[1]"), "  j  2")
   child.type_keys("q")
   eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+  child.stop()
+end
+
+T["stats() names the habit to work on next"] = function()
+  start_child()
+  child.lua([[
+    local stats = require("sensei.stats")
+    stats.hint("repeat_j")
+    stats.set_score("repeat_j", 0.2)
+    require("sensei").stats()
+  ]])
+  local lines = child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+  eq(vim.tbl_contains(lines, "Work on next: j -> {n}j"), true)
   child.stop()
 end
 

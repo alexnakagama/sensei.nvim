@@ -46,6 +46,12 @@ Nothing is observed until you call `setup()` or run |:Sensei-enable|.
 :Sensei practice					*:Sensei-practice*
 	Start a practice round in a new tab, see |sensei-practice|.
 
+:Sensei learn						*:Sensei-learn*
+	Suggest one Normal mode command you hardly ever use, picked from the
+	commands you already use; `q` closes it. It needs 300 recorded
+	commands. A command counts as learned after 5 uses. The stats view
+	names it on its "New to you" line.
+
 ==============================================================================
 3. Hints						*sensei-hints*
 
@@ -223,6 +229,7 @@ disable()	Same as |:Sensei-disable|.
 stats()		Same as |:Sensei-stats|.
 reset_stats()	Same as |:Sensei-reset|.
 practice()	Same as |:Sensei-practice|.
+learn()		Same as |:Sensei-learn|.
 
 ==============================================================================
 9. Health check						*sensei-health*

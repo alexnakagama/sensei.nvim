@@ -50,4 +50,9 @@ function M.practice()
   require("sensei.practice").open()
 end
 
+---Show one command you hardly ever use.
+function M.learn()
+  require("sensei.learn").open()
+end
+
 return M

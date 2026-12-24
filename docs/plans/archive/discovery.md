@@ -1,6 +1,8 @@
+Status: done 2026-12-24
+
 # Discovery
 **Goal:** `:Sensei learn` suggests one useful Normal mode command the user hardly ever uses, chosen from what they already do.
-**ADR:** 0014 (to write); builds on 0004 (stats) and 0006 (parser).
+**ADR:** 0014; builds on 0004 (stats) and 0006 (parser).
 
 ## Decisions
 - Only shown on request: `:Sensei learn`, plus a "New to you" line in `:Sensei stats`. No notifications.

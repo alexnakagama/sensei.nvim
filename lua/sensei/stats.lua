@@ -257,8 +257,9 @@ end
 ---@param data sensei.StatsData
 ---@param report? sensei.ProgressEntry[]
 ---@param next_label? string
+---@param lesson? sensei.Lesson
 ---@return string[]
-function M.render(data, report, next_label)
+function M.render(data, report, next_label, lesson)
   local lines = { "sensei stats since " .. os.date("%Y-%m-%d", data.since) }
   if next(data.keys) == nil and next(data.hints) == nil then
     vim.list_extend(lines, { "", "no data yet" })
@@ -297,22 +298,22 @@ function M.render(data, report, next_label)
       vim.list_extend(lines, { "", "Work on next: " .. next_label })
     end
   end
+
+  if lesson then
+    vim.list_extend(lines, { "", ("New to you: %s  (:Sensei learn)"):format(lesson.label) })
+  end
   return lines
 end
 
 ---Show the stats in a scratch split; `q` closes it.
 function M.open()
-  -- Required here because progress requires stats.
+  -- Required here: progress requires stats, and only this view needs them.
+  local learn = require("sensei.learn")
   local progress = require("sensei.progress")
   local data = M.data()
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.render(data, progress.report(data)))
-  vim.bo[buf].buftype = "nofile"
-  vim.bo[buf].bufhidden = "wipe"
-  vim.bo[buf].modifiable = false
-  vim.keymap.set("n", "q", "<cmd>bwipeout<CR>", { buffer = buf, nowait = true })
-  vim.cmd("split")
-  vim.api.nvim_win_set_buf(0, buf)
+  local report, next_label = progress.report(data)
+  local lesson = learn.pick(data)
+  require("sensei.view").open(M.render(data, report, next_label, lesson))
 end
 
 return M

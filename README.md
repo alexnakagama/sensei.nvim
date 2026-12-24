@@ -18,6 +18,7 @@ sensei only observes: it never remaps or swallows your keys.
 - **Adoption tracking**: a hint slows down, then goes quiet, as you pick up the better command.
 - **Jump plugin awareness**: long runs can name your installed jump plugin and its mapping.
 - **Practice mode**: short exercises on your weakest habits, in a scratch buffer.
+- **Discovery**: on request, one command you hardly ever use, picked from what you already do.
 - **Usage stats**: your most used commands, hints shown and progress, kept across sessions.
 - **No spam**: hints are rate-limited, and every rule can be turned off.
 
@@ -67,6 +68,7 @@ Nothing is observed until you call `setup()` or run `:Sensei enable`.
 | `:Sensei stats`    | Open the stats view (`q` closes it)                  |
 | `:Sensei reset`    | Delete all stats and progress, in memory and on disk |
 | `:Sensei practice` | Start a practice round in a new tab                  |
+| `:Sensei learn`    | Suggest a command you hardly ever use                |
 
 ## Hints
 
@@ -215,6 +217,19 @@ saved.
 Autopairs or completion plugins can change what an Insert mode exercise types; press `<Tab>` to
 skip it.
 
+## Discovery
+
+`:Sensei learn` suggests one Normal mode command you hardly ever use, chosen from the commands
+you already use. If you often change words with `cw`, for example, it can suggest `ci"`. It shows
+what the command does, why it was picked and how often you have used it; `q` closes it.
+
+It needs 300 recorded commands. A command counts as learned after 5 uses, and until then a lesson
+you have started comes first. `:Sensei stats` names the current one on its "New to you" line.
+There are no notifications.
+
+It only reads the all-time counts in your stats, so it can suggest something you already do
+through a plugin or a custom mapping.
+
 ## Data and privacy
 
 Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds command names,
@@ -233,6 +248,7 @@ sensei.disable()
 sensei.stats()
 sensei.reset_stats()
 sensei.practice()
+sensei.learn()
 ```
 
 ## Development

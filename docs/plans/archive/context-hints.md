@@ -1,3 +1,5 @@
+Status: done 2026-12-24
+
 # Context-aware hints
 **Goal:** when a `j`/`k`/`h`/`l` run ends, name a motion that would have reached the same spot, e.g. `try } instead of jjjjjjj`. With no match, the hint is unchanged.
 **ADR:** 0015 (task 6); builds on 0002, 0007, 0008.

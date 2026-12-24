@@ -12,6 +12,7 @@ local M = {}
 ---@field rules table<string, boolean> enable/disable built-in rules by id
 ---@field jump boolean      name an installed jump plugin in long `jjjj`-style hints
 ---@field jump_threshold integer minimum run length that names it
+---@field context boolean   name a motion to the spot a `h`/`j`/`k`/`l` run reached
 
 ---@type sensei.Config
 M.defaults = {
@@ -25,6 +26,7 @@ M.defaults = {
   gap_ms = 5000,
   jump = true,
   jump_threshold = 8,
+  context = true,
   rules = {
     repeat_jk = true,
     repeat_hl = true,
@@ -62,6 +64,7 @@ local function check(opts)
     end
   end
   validate("jump", opts.jump, "boolean")
+  validate("context", opts.context, "boolean")
   validate("rules", opts.rules, "table")
   local known = {}
   for _, rule in ipairs(require("sensei.rules")) do

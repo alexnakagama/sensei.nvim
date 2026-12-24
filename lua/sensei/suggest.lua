@@ -22,8 +22,9 @@ end
 ---@param rule_id string
 ---@param msg string|fun(): string a function is only called for a shown hint
 ---@param scale? integer cooldown multiplier
+---@param before? fun() run at once, only for a shown hint
 ---@return boolean emitted
-function M.emit(rule_id, msg, scale)
+function M.emit(rule_id, msg, scale, before)
   local now = M._now()
   local prev = last[rule_id]
   if prev and now - prev < config.options.cooldown_ms * (scale or 1) then
@@ -36,6 +37,9 @@ function M.emit(rule_id, msg, scale)
   last[rule_id], last_any = now, now
   if config.options.stats then
     stats.hint(rule_id)
+  end
+  if before then
+    before()
   end
   vim.schedule(function()
     local text = type(msg) == "function" and msg() or msg

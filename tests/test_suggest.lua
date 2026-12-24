@@ -50,6 +50,18 @@ T["calls a message function only for a shown hint, after emit returns"] = functi
   eq(notes, { { msg = "[sensei] try 9j", level = vim.log.levels.INFO } })
 end
 
+T["runs before() at once, only for a shown hint"] = function()
+  local calls = 0
+  local function before()
+    calls = calls + 1
+  end
+  eq(suggest.emit("jk", "a", 1, before), true)
+  eq(calls, 1)
+  eq(suggest.emit("jk", "b", 1, before), false)
+  eq(suggest.emit("other", "c", 1, before), false)
+  eq(calls, 1)
+end
+
 T["drops a second message inside the cooldown"] = function()
   eq(suggest.emit("jk", "a"), true)
   now = now + 5000

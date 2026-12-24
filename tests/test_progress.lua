@@ -124,6 +124,49 @@ T["report sorts by score and picks the most hinted unmastered habit"] = function
   eq(next_label, "$a -> A")
 end
 
+local function near(id, score)
+  eq(math.abs(stats.score(id) - score) < 1e-9, true)
+end
+
+T["a suggested motion is credited once"] = function()
+  progress.miss("repeat_j")
+  progress.suggested("repeat_j", "}")
+  hits(2, "}")
+  near("repeat_j", 0.2)
+end
+
+T["a counted use of a suggested motion is credited"] = function()
+  progress.miss("repeat_k")
+  progress.suggested("repeat_k", "{")
+  hits(1, "{", true)
+  near("repeat_k", 0.2)
+end
+
+T["one use credits every hint that suggested it"] = function()
+  progress.miss("repeat_j")
+  progress.miss("repeat_k")
+  progress.suggested("repeat_j", "G")
+  progress.suggested("repeat_k", "G")
+  hits(1, "G")
+  near("repeat_j", 0.2)
+  near("repeat_k", 0.2)
+end
+
+T["a command credits a score only once"] = function()
+  progress.miss("seq_$a")
+  progress.suggested("seq_$a", "A")
+  hits(1, "A")
+  near("seq_$a", 0.2)
+end
+
+T["suggestions for untracked hints are ignored"] = function()
+  progress.suggested("repeat_l", "w")
+  progress.suggested("repeat_h", "b")
+  hits(1, "w")
+  hits(1, "b")
+  eq(stats.snapshot().scores, {})
+end
+
 T["report is empty without scores"] = function()
   local entries, next_label = progress.report({ scores = {}, hints = {} })
   eq(entries, {})

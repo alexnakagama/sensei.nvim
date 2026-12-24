@@ -20,7 +20,7 @@ local T = new_set({
       ]],
         { vim.fn.tempname() }
       )
-      child.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" })
+      child.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(string.rep("x", 20), ""))
     end,
     post_case = function()
       child.stop()
@@ -412,6 +412,81 @@ T["stats hold no Visual operator"] = function()
   eq(snap().keys.d, nil)
   eq(snap().keys.i, nil)
   eq(snap().keys.w, nil)
+end
+
+-- Line 7 is empty, so `}` from line 1 goes there.
+local PARAGRAPH = { "a", "b", "c", "d", "e", "f", "", "g", "h", "i" }
+local PLAIN = "[sensei] try 6j instead of jjjjjj"
+local TARGET = "[sensei] try } instead of jjjjjj"
+
+local function run_paragraph(ending)
+  child.api.nvim_buf_set_lines(0, 0, -1, false, PARAGRAPH)
+  child.type_keys("jjjjjj", ending or "l")
+  child.lua("vim.wait(100)")
+end
+
+T["a run to the end of a paragraph names }"] = function()
+  run_paragraph()
+  eq(msgs(), { TARGET })
+end
+
+T["a run ended by an edit still gets its target"] = function()
+  run_paragraph("dd")
+  eq(msgs(), { TARGET })
+end
+
+T["a run across a closed fold gets the plain hint"] = function()
+  child.api.nvim_buf_set_lines(0, 0, -1, false, PARAGRAPH)
+  child.cmd("2,4fold")
+  child.type_keys("jjjjjj", "l")
+  child.lua("vim.wait(100)")
+  eq(msgs(), { PLAIN })
+end
+
+T["a mapped } gets the plain hint"] = function()
+  child.lua("vim.keymap.set('n', '}', '<Nop>')")
+  run_paragraph()
+  eq(msgs(), { PLAIN })
+end
+
+T["context = false gives the plain hint"] = function()
+  child.lua("require('sensei').setup({ context = false })")
+  run_paragraph()
+  eq(msgs(), { PLAIN })
+end
+
+T["the key that ends a run marks the next one"] = function()
+  child.lua("require('sensei').setup({ gap_ms = 0 })")
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "", "e" })
+  child.type_keys("jjjj", "kkkk", "l")
+  child.lua("vim.wait(100)")
+  eq(msgs(), { "[sensei] try } instead of jjjj", "[sensei] try gg instead of kkkk" })
+end
+
+T["a silent run still marks the next one"] = function()
+  child.lua("require('sensei').setup({ gap_ms = 0 })")
+  master_j()
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "", "e" })
+  child.type_keys("jjjj", "kkkk", "l")
+  child.lua("vim.wait(100)")
+  eq(msgs(), { "[sensei] try gg instead of kkkk" })
+end
+
+T["the suggested motion raises the score once"] = function()
+  run_paragraph()
+  eq(score("repeat_j"), 0)
+  child.type_keys("gg", "}")
+  eq(score("repeat_j"), 0.2)
+  child.type_keys("gg", "}")
+  eq(score("repeat_j"), 0.2)
+end
+
+T["adaptive = false does not credit the suggested motion"] = function()
+  child.lua("require('sensei').setup({ adaptive = false })")
+  run_paragraph()
+  child.lua("require('sensei').setup()")
+  child.type_keys("gg", "}")
+  eq(score("repeat_j"), vim.NIL)
 end
 
 T["last_error keeps a handler failure until the next attach"] = function()

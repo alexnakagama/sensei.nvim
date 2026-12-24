@@ -75,18 +75,51 @@ local function toward(score, x)
   return score + RATE * (x - score)
 end
 
+-- Suggested command id to the set of hint ids waiting for its next use.
+local pending = {}
+
+local function credit(id)
+  local score = stats.score(id)
+  if score then
+    stats.set_score(id, toward(score, 1))
+  end
+end
+
+---Give one credit to `hint_id` on the next use of the motion it suggested.
+---@param hint_id string
+---@param command_id string
+function M.suggested(hint_id, command_id)
+  if not TRACKED[hint_id] then
+    return
+  end
+  pending[command_id] = pending[command_id] or {}
+  pending[command_id][hint_id] = true
+end
+
 ---Record a command. Hot path. Commands without a score are ignored.
 ---@param cmd sensei.Command
 function M.hit(cmd)
   local lookup = cmd.counted and BY_COUNTED or BY_BETTER
   local ids = lookup[cmd.id]
-  if not ids then
+  if ids then
+    for i = 1, #ids do
+      credit(ids[i])
+    end
+  end
+
+  local waiting = pending[cmd.id]
+  if not waiting then
     return
   end
-  for i = 1, #ids do
-    local score = stats.score(ids[i])
-    if score then
-      stats.set_score(ids[i], toward(score, 1))
+  for hint_id in pairs(waiting) do
+    waiting[hint_id] = nil
+    -- One command never credits the same score twice.
+    local done = false
+    for i = 1, ids and #ids or 0 do
+      done = done or ids[i] == hint_id
+    end
+    if not done then
+      credit(hint_id)
     end
   end
 end

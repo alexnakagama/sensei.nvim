@@ -16,8 +16,9 @@ local M = {}
 ---@field new_state fun(): table
 ---@field reset fun(state: table)
 ---@field feed fun(state: table, cmd: sensei.Command, now_ms: number, opts?: table): table|nil  copy, don't keep `cmd`
----@field format fun(result: table, jump?: string): string  `jump` names a jump plugin
+---@field format fun(result: table, jump?: string, target?: string): string  `jump` names a jump plugin, `target` a motion
 ---@field jump? boolean  the hint can name a jump plugin
+---@field context? boolean  the hint can name a motion to the spot the run reached
 ---@field insert? boolean  fed Insert-mode keys
 ---@field visual? boolean  fed Visual-mode commands
 ---@field hint_id fun(result: table): string  cooldown and stats id of a result
@@ -36,7 +37,7 @@ end
 
 ---@param id string
 ---@param watch string[]|fun(cmd: sensei.Command): boolean  commands whose repetition this rule watches
----@param format fun(result: sensei.RepeatResult, jump?: string): string
+---@param format fun(result: sensei.RepeatResult, jump?: string, target?: string): string
 ---@param threshold_key? string  option holding the minimum run length, `threshold` by default
 ---@return sensei.Rule
 function M.new(id, watch, format, threshold_key)

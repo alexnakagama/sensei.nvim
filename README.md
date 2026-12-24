@@ -13,6 +13,8 @@ sensei only observes: it never remaps or swallows your keys.
 
 - **Hints for repeated keys**: counts, `.`, `;` and motions that replace long runs of the same
   command.
+- **Context-aware hints**: after a run of `h`, `j`, `k` or `l`, the motion that would have reached
+  the same spot, such as `}` or `f,`.
 - **Hints for shortcuts**: key pairs and commands with a shorter or better equivalent, such as
   `$a` (`A`) and `d$` (`D`).
 - **Adoption tracking**: a hint slows down, then goes quiet, as you pick up the better command.
@@ -129,6 +131,24 @@ In Normal mode, repeat hints need a run of at least `threshold` commands (4 by d
 on every third use of the key pair or command. Typing a count, such as `5j`, never triggers a
 hint.
 
+### Motions to the same spot
+
+When a run of `h`, `j`, `k` or `l` ends and one motion would have reached the same spot, the hint
+names it instead of the count:
+
+```
+[sensei] try } instead of jjjjjjj
+```
+
+| Run      | Motions named                                                        |
+| -------- | -------------------------------------------------------------------- |
+| `j`, `k` | `gg`, `G`, and `}` or `{` with a count up to 3                       |
+| `h`, `l` | `0`, `^`, `$`, `w`, `e`, `b` with a count up to 3, `f{char}`, `F{char}` |
+
+The match must be exact. Otherwise, or when the motion is mapped, the hint is unchanged, as it is
+across a closed fold or when something else moved the cursor. Set `context = false` to turn this
+off.
+
 ### Jump plugins
 
 When a run of `h`, `j`, `k` or `l` reaches `jump_threshold` and a jump plugin is installed, the
@@ -159,6 +179,7 @@ require("sensei").setup({
   adaptive = true,     -- show a hint less as you adopt the better command
   jump = true,         -- name an installed jump plugin in long-run hints
   jump_threshold = 8,  -- minimum run length that names it
+  context = true,      -- name a motion to the spot an h/j/k/l run reached
   rules = {
     repeat_jk = true,
     repeat_hl = true,
@@ -184,7 +205,8 @@ require("sensei").setup({ enabled = false })               -- until :Sensei enab
 ## Adoption tracking
 
 For `j`, `k`, `x`, `dd`, Insert mode `<BS>`, every `sequences` shortcut and the Visual mode habits, sensei keeps a score from 0 to 100%. Using the
-better command raises it and repeating the old habit lowers it.
+better command raises it and repeating the old habit lowers it. The first use of a motion named in a
+`j` or `k` hint raises it too.
 
 | Score      | Effect on the hint     |
 | ---------- | ---------------------- |

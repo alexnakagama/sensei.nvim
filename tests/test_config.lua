@@ -82,6 +82,17 @@ T["non-boolean rule value warns and falls back"] = function()
   eq(#notes, 1)
 end
 
+T["context defaults to true and can be turned off"] = function()
+  eq(config.setup({}).context, true)
+  eq(config.setup({ context = false }).context, false)
+  eq(#notes, 0)
+end
+
+T["non-boolean context warns and falls back"] = function()
+  eq(config.setup({ context = "yes" }), config.defaults)
+  eq(#notes, 1)
+end
+
 T["stats defaults to true"] = function()
   eq(config.setup({}).stats, true)
   eq(config.setup({ stats = false }).stats, false)

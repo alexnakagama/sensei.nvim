@@ -108,6 +108,20 @@ blockwise selections, adjusted selections, a pause over
 |sensei-config-idle_ms|, a register and mapped operators are ignored, as are
 inner block objects such as `vi(`.
 
+							*sensei-context*
+When a run of `h` `j` `k` `l` ends and one motion would have reached the same
+spot, the hint names it instead of the count: >
+	[sensei] try } instead of jjjjjjj
+<
+	Run				motions named ~
+	`j` `k`				`gg` `G`, `}` `{` with a count up to 3
+	`h` `l`				`0` `^` `$`, `w` `e` `b` with a count up
+					to 3, `f{char}` `F{char}`
+
+The match must be exact. Otherwise, or if the motion is mapped, the hint is
+unchanged, as it is across a closed fold or after an outside cursor move.
+The first use of a named motion counts toward |sensei-adoption|.
+
 							*sensei-jump*
 When a run of `h` `j` `k` `l` reaches |sensei-config-jump_threshold| and a jump
 plugin is installed, the hint names it too: >
@@ -131,6 +145,7 @@ These are the defaults; pass only what you want to change: >lua
 	  adaptive = true,
 	  jump = true,
 	  jump_threshold = 8,
+	  context = true,
 	  rules = {
 	    repeat_jk = true,
 	    repeat_hl = true,
@@ -172,6 +187,10 @@ jump							*sensei-config-jump*
 
 jump_threshold					*sensei-config-jump_threshold*
 	Minimum run length that names the jump plugin.
+
+context							*sensei-config-context*
+	Name a motion to the spot an `h` `j` `k` `l` run reached, see
+	|sensei-context|.
 
 rules							*sensei-config-rules*
 	Turn single rules off: >lua

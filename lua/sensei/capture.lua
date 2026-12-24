@@ -6,6 +6,7 @@ local progress = require("sensei.progress")
 local rules = require("sensei.rules")
 local stats = require("sensei.stats")
 local suggest = require("sensei.suggest")
+local target = require("sensei.target")
 local visual = require("sensei.visual")
 
 local M = {}
@@ -18,15 +19,19 @@ local errors = 0
 ---@type string?
 local last_error
 local states = {}
+---Where each rule's run started, for rules with `context`.
+---@type sensei.Mark[]
+local marks = {}
 local parser_state = parser.new_state()
 local visual_state = visual.new_state()
 ---@type integer?
 local ignored
 
 local function build_states()
-  states = {}
+  states, marks = {}, {}
   for i, rule in ipairs(rules) do
     states[i] = rule.new_state()
+    marks[i] = {}
   end
 end
 
@@ -36,15 +41,33 @@ local function now_ms()
   return vim.uv.hrtime() / 1e6
 end
 
----A rule that can name a jump plugin gets a function, so the lookup runs only
----for a shown hint and outside the key path.
-local function message(rule, result, opts)
+---Show the hint for a finished run. A rule that can name a jump plugin or a
+---motion gets a function, so the jump lookup runs outside the key path. The
+---motion is looked up at once, before the key that ended the run acts.
+local function hint(rule, result, mark, opts, adaptive)
+  local id = rule.hint_id(result)
+  local scale = 1
+  if adaptive then
+    scale = progress.miss(id)
+  end
+  if not scale then
+    return
+  end
   if not rule.jump then
-    return rule.format(result)
+    return suggest.emit(id, rule.format(result), scale)
   end
-  return function()
-    return rule.format(result, jump.phrase(result.count, opts))
+  local found, before
+  if rule.context and opts.context then
+    before = function()
+      found = target.find(mark, result)
+      if found and adaptive then
+        progress.suggested(id, found.id)
+      end
+    end
   end
+  suggest.emit(id, function()
+    return rule.format(result, jump.phrase(result.count, opts), found and found.keys)
+  end, scale, before)
 end
 
 local function feed_rule(i, rule, cmd, now, opts, adaptive)
@@ -52,16 +75,12 @@ local function feed_rule(i, rule, cmd, now, opts, adaptive)
     return
   end
   local result = rule.feed(states[i], cmd, now, opts)
-  if not result then
-    return
+  -- The finished run needs the old mark, so it goes first.
+  if result then
+    hint(rule, result, marks[i], opts, adaptive)
   end
-  local id = rule.hint_id(result)
-  local scale = 1
-  if adaptive then
-    scale = progress.miss(id)
-  end
-  if scale then
-    suggest.emit(id, message(rule, result, opts), scale)
+  if rule.context and opts.context and states[i].len == 1 then
+    target.mark(marks[i])
   end
 end
 

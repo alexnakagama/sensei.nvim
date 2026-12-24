@@ -1,3 +1,5 @@
+local trends = require("sensei.trends")
+
 local M = {}
 
 ---@class sensei.StatsData
@@ -7,9 +9,13 @@ local M = {}
 ---@field counted table<string, integer>
 ---@field hints table<string, integer>
 ---@field scores table<string, number>
+---@field weeks table<string, sensei.WeekCounts> keyed by the local Monday
+
+local COUNT_FIELDS = { "keys", "counted", "hints" }
+local MAX_WEEKS = 8
 
 local function empty()
-  return { version = 1, since = os.time(), keys = {}, counted = {}, hints = {}, scores = {} }
+  return { version = 1, since = os.time(), keys = {}, counted = {}, hints = {}, scores = {}, weeks = {} }
 end
 
 ---@type sensei.StatsData
@@ -71,15 +77,48 @@ local function overwrite_into(dst, src)
   end
 end
 
+---Add the count fields of `src` to the bucket of one week.
+---@param weeks table<string, sensei.WeekCounts>
+---@param date string
+---@param src sensei.WeekCounts
+local function add_week(weeks, date, src)
+  local week = weeks[date] or { keys = {}, counted = {}, hints = {} }
+  for _, field in ipairs(COUNT_FIELDS) do
+    add_into(week[field], src[field])
+  end
+  weeks[date] = week
+end
+
+---@param weeks table<string, sensei.WeekCounts>
+local function prune(weeks)
+  local dates = vim.tbl_keys(weeks)
+  table.sort(dates)
+  for i = 1, #dates - MAX_WEEKS do
+    weeks[dates[i]] = nil
+  end
+end
+
+---@param now? integer
 ---@return sensei.StatsData
-function M.snapshot()
-  local snap = { version = totals.version, since = totals.since, keys = {}, counted = {}, hints = {}, scores = {} }
-  for _, field in ipairs({ "keys", "counted", "hints" }) do
+function M.snapshot(now)
+  local snap = {
+    version = totals.version,
+    since = totals.since,
+    keys = {},
+    counted = {},
+    hints = {},
+    scores = {},
+    weeks = vim.deepcopy(totals.weeks),
+  }
+  for _, field in ipairs(COUNT_FIELDS) do
     add_into(snap[field], totals[field])
     add_into(snap[field], delta[field])
   end
   overwrite_into(snap.scores, totals.scores)
   overwrite_into(snap.scores, delta.scores)
+  if next(delta.keys) or next(delta.hints) then
+    add_week(snap.weeks, trends.week(now or os.time()), delta)
+  end
   return snap
 end
 
@@ -97,6 +136,40 @@ end
 ---@return string
 function M.path()
   return vim.fs.joinpath(vim.fn.stdpath("data"), "sensei", "stats.json")
+end
+
+---Keep only well-formed weekly buckets.
+---@param weeks any
+---@return table<string, sensei.WeekCounts>
+local function valid_weeks(weeks)
+  local valid = {}
+  if type(weeks) ~= "table" then
+    return valid
+  end
+  local function is_counts(t)
+    if type(t) ~= "table" then
+      return false
+    end
+    for k, v in pairs(t) do
+      if type(k) ~= "string" or type(v) ~= "number" then
+        return false
+      end
+    end
+    return true
+  end
+  for date, week in pairs(weeks) do
+    if
+      type(date) == "string"
+      and date:match("^%d%d%d%d%-%d%d%-%d%d$")
+      and type(week) == "table"
+      and is_counts(week.keys)
+      and is_counts(week.counted)
+      and is_counts(week.hints)
+    then
+      valid[date] = week
+    end
+  end
+  return valid
 end
 
 ---Read and validate a stats file, without notifying.
@@ -118,6 +191,7 @@ local function decode(file)
   data.hints = type(data.hints) == "table" and data.hints or {}
   data.scores = type(data.scores) == "table" and data.scores or {}
   data.since = tonumber(data.since) or os.time()
+  data.weeks = valid_weeks(data.weeks)
   return data, "ok"
 end
 
@@ -148,16 +222,22 @@ end
 
 ---Merge the session delta into the file and fold it into totals.
 ---@param file? string
-function M.flush(file)
+---@param now? integer decides which week the delta belongs to
+function M.flush(file, now)
   if not dirty then
     return
   end
   file = file or M.path()
   local disk = read_file(file) or empty()
-  for _, field in ipairs({ "keys", "counted", "hints" }) do
+  for _, field in ipairs(COUNT_FIELDS) do
     add_into(disk[field], delta[field])
   end
   overwrite_into(disk.scores, delta.scores)
+  -- A score-only change must not create an empty week.
+  if next(delta.keys) or next(delta.hints) then
+    add_week(disk.weeks, trends.week(now or os.time()), delta)
+  end
+  prune(disk.weeks)
   vim.fn.mkdir(vim.fs.dirname(file), "p")
   local fd = io.open(file, "w")
   if not fd then
@@ -258,8 +338,9 @@ end
 ---@param report? sensei.ProgressEntry[]
 ---@param next_label? string
 ---@param lesson? sensei.Lesson
+---@param trend? string[]
 ---@return string[]
-function M.render(data, report, next_label, lesson)
+function M.render(data, report, next_label, lesson, trend)
   local lines = { "sensei stats since " .. os.date("%Y-%m-%d", data.since) }
   if next(data.keys) == nil and next(data.hints) == nil then
     vim.list_extend(lines, { "", "no data yet" })
@@ -288,6 +369,11 @@ function M.render(data, report, next_label, lesson)
     end
   end
 
+  if trend then
+    lines[#lines + 1] = ""
+    vim.list_extend(lines, trend)
+  end
+
   if report and #report > 0 then
     vim.list_extend(lines, { "", "Progress" })
     for _, entry in ipairs(report) do
@@ -313,7 +399,8 @@ function M.open()
   local data = M.data()
   local report, next_label = progress.report(data)
   local lesson = learn.pick(data)
-  require("sensei.view").open(M.render(data, report, next_label, lesson))
+  local trend = trends.lines(data, os.time())
+  require("sensei.view").open(M.render(data, report, next_label, lesson, trend))
 end
 
 return M

@@ -135,6 +135,82 @@ T["interleaved instances do not overwrite each other"] = function()
   eq(stats.snapshot().keys, { j = 11, k = 1 })
 end
 
+local MONDAY = os.time({ year = 2026, month = 12, day = 21, hour = 12 })
+local DAY = 24 * 60 * 60
+
+T["a file without weeks loads as empty and drops malformed buckets"] = function()
+  local f = tmp()
+  vim.fn.mkdir(vim.fs.dirname(f), "p")
+  vim.fn.writefile({ vim.json.encode({ version = 1, keys = { j = 1 } }) }, f)
+  stats.load(f)
+  eq(stats.snapshot().weeks, {})
+
+  local good = { keys = { j = 1 }, counted = {}, hints = {} }
+  local weeks = {
+    ["2026-12-21"] = good,
+    ["2026-12-14"] = { keys = { j = "1" }, counted = {}, hints = {} },
+    ["2026-12-07"] = { keys = {} },
+    ["2026-11-30"] = 3,
+    junk = good,
+  }
+  vim.fn.writefile({ vim.json.encode({ version = 1, keys = {}, weeks = weeks }) }, f)
+  stats.load(f)
+  eq(vim.tbl_keys(stats.snapshot().weeks), { "2026-12-21" })
+end
+
+T["two instances sum in one week"] = function()
+  local f = tmp()
+  stats.load(f)
+  stats.record("j", false)
+  stats.hint("a")
+  stats.set_score("a", 0.5)
+  stats.flush(f, MONDAY)
+  stats.reset()
+  stats.load(f)
+  stats.record("j", true)
+  stats.flush(f, MONDAY + 6 * DAY)
+  stats.reset()
+  stats.load(f)
+  eq(stats.snapshot().weeks, {
+    ["2026-12-21"] = { keys = { j = 2 }, counted = { j = 1 }, hints = { a = 1 } },
+  })
+end
+
+T["a score-only flush adds no week"] = function()
+  local f = tmp()
+  stats.load(f)
+  stats.set_score("a", 0.5)
+  stats.flush(f, MONDAY)
+  eq(stats.snapshot(MONDAY).weeks, {})
+end
+
+T["a ninth week prunes the oldest"] = function()
+  local f = tmp()
+  stats.load(f)
+  for i = 0, 8 do
+    stats.record("j", false)
+    stats.flush(f, MONDAY + i * 7 * DAY)
+  end
+  stats.reset()
+  stats.load(f)
+  local dates = vim.tbl_keys(stats.snapshot().weeks)
+  table.sort(dates)
+  eq(#dates, 8)
+  eq(dates[1], "2026-12-28")
+end
+
+T["snapshot adds unsaved counts to the week and copies it"] = function()
+  local f = tmp()
+  stats.load(f)
+  stats.record("j", false)
+  stats.flush(f, MONDAY)
+  stats.record("j", true)
+  local s = stats.snapshot(MONDAY)
+  eq(s.weeks["2026-12-21"], { keys = { j = 2 }, counted = { j = 1 }, hints = {} })
+  s.weeks["2026-12-21"].keys.j = 99
+  eq(stats.snapshot(MONDAY).weeks["2026-12-21"].keys.j, 2)
+end
+
 T["flush is a no-op unless dirty"] = function()
   local f = tmp()
   stats.load(f)
@@ -258,6 +334,14 @@ T["render keeps only the top 15 keys"] = function()
   eq(vim.tbl_contains(lines, "  p  84"), false)
 end
 
+T["render puts the trend after count usage"] = function()
+  local data = { version = 1, since = 0, keys = { j = 1 }, counted = {}, hints = {}, scores = {} }
+  local trend = { "This week vs week of 2026-12-14", "  hints per 1000 commands  18 -> 9" }
+  local lines = stats.render(data, {}, nil, nil, trend)
+  eq(vim.list_slice(lines, #lines - 4), { "Count usage", "  j  0%", "", trend[1], trend[2] })
+  eq(stats.render(data, {}, nil, nil, nil), vim.list_slice(lines, 1, #lines - 3))
+end
+
 T["render on empty data says no data yet"] = function()
   local lines = stats.render(stats.snapshot())
   eq(vim.list_slice(lines, 2), { "", "no data yet" })
@@ -323,6 +407,25 @@ T["stats() opens a scratch split that q closes"] = function()
   eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 3, 4, false)[1]"), "  j  2")
   child.type_keys("q")
   eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+  child.stop()
+end
+
+T["stats() shows the weekly trend"] = function()
+  start_child()
+  child.lua([[
+    local stats = require("sensei.stats")
+    local file = vim.fn.tempname()
+    local now = os.time()
+    for _, time in ipairs({ now - 7 * 24 * 60 * 60, now }) do
+      for _ = 1, 100 do
+        stats.record("j", false)
+      end
+      stats.flush(file, time)
+    end
+    require("sensei").stats()
+  ]])
+  local lines = child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+  eq(vim.tbl_contains(lines, "  j with a count  0% -> 0%"), true)
   child.stop()
 end
 

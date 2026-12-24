@@ -40,6 +40,18 @@ Nothing is observed until you call `setup()` or run |:Sensei-enable|.
 :Sensei stats						*:Sensei-stats*
 	Open the stats view; `q` closes it.
 
+							*sensei-trends*
+	Its "This week vs week of ..." section compares this week (from
+	Monday, local time) with the newest earlier week that has data: how
+	often you typed `j` `k` `h` `l` with a count, hints per 1000 commands
+	and commands you used for the first time. Both weeks need 100 recorded
+	commands, otherwise the section is left out. A `j` `k` `h` `l` row
+	also needs 20 uses in both weeks, and a new command 3 uses.
+
+	Treat hints per 1000 commands as a rough signal. |sensei-adoption|
+	hides hints, config changes affect them, and they include Insert and
+	Visual mode, while commands are Normal mode only.
+
 :Sensei reset						*:Sensei-reset*
 	Delete all stats and progress, in memory and on disk.
 
@@ -231,8 +243,10 @@ press `<Tab>` to skip it.
 7. Data and privacy					*sensei-data*
 
 Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds
-command names, counts and scores, not the text you edit or type. Insert and
-Visual mode keys are not counted. Nothing is sent anywhere.
+command names, counts and scores, not the text you edit or type. Command and
+hint counts are also kept per week, for the newest 8 weeks you used sensei,
+see |sensei-trends|. Insert and Visual mode keys are not counted. Nothing is
+sent anywhere.
 
 Set `stats = false` to record nothing, or run |:Sensei-reset| to delete the
 file.

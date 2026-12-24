@@ -217,6 +217,25 @@ better command raises it and repeating the old habit lowers it. The first use of
 `:Sensei stats` lists the scores, lowest first, and names the habit to work on next. Adoption
 tracking needs `stats = true`.
 
+## Weekly trends
+
+`:Sensei stats` also compares this week (from Monday, local time) with the newest earlier week
+that has data:
+
+```
+This week vs week of 2026-12-14
+  j with a count  12% -> 31%
+  hints per 1000 commands  18 -> 9
+  new commands  ci"  }
+```
+
+Both weeks need 100 recorded commands, otherwise the section is left out, so you will not see it
+in your first week. A `j`, `k`, `h` or `l` row also needs 20 uses in both weeks. New commands are
+ones first used this week, at least 3 times.
+
+Treat hints per 1000 commands as a rough signal. Adaptive cooldowns hide hints, config changes
+affect them, and they include Insert and Visual mode, while commands are Normal mode only.
+
 ## Practice
 
 `:Sensei practice` opens a new tab with a round of 5 exercises. Your unmastered habits come first,
@@ -255,7 +274,8 @@ through a plugin or a custom mapping.
 ## Data and privacy
 
 Stats are stored locally in `stdpath("data")/sensei/stats.json`. The file holds command names,
-counts and scores, not the text you edit or type. Nothing is sent anywhere.
+counts and scores, not the text you edit or type. Command and hint counts are also kept per week,
+for the newest 8 weeks you used sensei. Nothing is sent anywhere.
 
 Set `stats = false` to record nothing, or run `:Sensei reset` to delete the file.
 

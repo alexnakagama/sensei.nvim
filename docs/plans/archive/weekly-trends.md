@@ -1,3 +1,4 @@
+Status: done 2026-12-24
 # Weekly trends
 **Goal:** `:Sensei stats` compares this week with the last active one, so the user can see habits change.
 **ADR:** 0016 (written in task 4); builds on 0004 (stats) and 0006 (command ids).

@@ -1,3 +1,4 @@
+Status: done 2026-12-24
 # Why and mute
 **Goal:** act on the hint you just saw: `:Sensei why` explains it, `:Sensei mute` silences only it, for good.
 **ADR:** 0017 (written in task 6); builds on 0003 (hint ids), 0004 (stats), 0007 (adoption).

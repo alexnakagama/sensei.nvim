@@ -7,6 +7,8 @@ local M = {}
 local last = {}
 ---@type number? time of the last hint of any rule
 local last_any
+---@type { id: string, text: string }? the last hint shown, kept in memory only
+local shown
 
 ---Current time in ms. Replaceable in tests.
 ---@return number
@@ -15,7 +17,12 @@ function M._now()
 end
 
 function M.reset()
-  last, last_any = {}, nil
+  last, last_any, shown = {}, nil, nil
+end
+
+---@return { id: string, text: string }?
+function M.last_hint()
+  return shown
 end
 
 ---Show a hint, at most once per cooldown per rule and once per gap overall.
@@ -43,6 +50,7 @@ function M.emit(rule_id, msg, scale, before)
   end
   vim.schedule(function()
     local text = type(msg) == "function" and msg() or msg
+    shown = { id = rule_id, text = text }
     vim.notify("[sensei] " .. text, vim.log.levels.INFO)
   end)
   return true

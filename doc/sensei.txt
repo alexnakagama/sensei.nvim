@@ -64,6 +64,20 @@ Nothing is observed until you call `setup()` or run |:Sensei-enable|.
 	commands. A command counts as learned after 5 uses. The stats view
 	names it on its "New to you" line.
 
+:Sensei why						*:Sensei-why*
+	Explain the last hint shown: its text, the reason behind it, its
+	adoption score if there is one, its id and the command that mutes it;
+	`q` closes it. The last hint is not kept across restarts.
+
+:Sensei mute [id]					*:Sensei-mute*
+	Silence one hint for good, by default the last one shown. Other hints
+	are not affected. A mute covers every variant of its id: muting
+	`visual_object` silences `viwd`, `vawc` and the rest. A muted hint
+	keeps its adoption score and stays in practice rounds.
+
+:Sensei unmute [id]					*:Sensei-unmute*
+	Show a muted hint again. Without an id, list the muted ones.
+
 ==============================================================================
 3. Hints						*sensei-hints*
 
@@ -248,6 +262,11 @@ hint counts are also kept per week, for the newest 8 weeks you used sensei,
 see |sensei-trends|. Insert and Visual mode keys are not counted. Nothing is
 sent anywhere.
 
+Muted hint ids are kept in `stdpath("data")/sensei/mutes.json`, also with
+`stats = false`, and |:Sensei-reset| leaves them. Other running Neovim
+instances see a change after their next `setup()`, |:Sensei-enable| or
+restart.
+
 Set `stats = false` to record nothing, or run |:Sensei-reset| to delete the
 file.
 
@@ -263,13 +282,16 @@ stats()		Same as |:Sensei-stats|.
 reset_stats()	Same as |:Sensei-reset|.
 practice()	Same as |:Sensei-practice|.
 learn()		Same as |:Sensei-learn|.
+why()		Same as |:Sensei-why|.
+mute({id})	Same as |:Sensei-mute|.
+unmute({id})	Same as |:Sensei-unmute|.
 
 ==============================================================================
 9. Health check						*sensei-health*
 
 Run `:checkhealth sensei` when something does not work. It reports the Neovim
 version, whether key capture is on, errors in your config or in key capture,
-disabled rules, the stats file and the jump plugin. It only reads state.
+disabled rules, the stats file, muted hints and the jump plugin. It only reads state.
 
 After an invalid `setup()`, |:Sensei-enable| uses the defaults.
 

@@ -505,4 +505,34 @@ T["last_error keeps a handler failure until the next attach"] = function()
   eq(last_error(), vim.NIL)
 end
 
+T["a muted hint is silent and keeps its score and count"] = function()
+  child.lua("require('sensei.mute').set('seq_xi', true)")
+  child.lua("require('sensei.stats').set_score('seq_xi', 0.9)")
+  child.lua("require('sensei').setup()")
+  use_three_times("xi<Esc>")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+  eq(score("seq_xi"), 0.9)
+  eq(snap().hints["seq_xi"], nil)
+
+  use_three_times("$a<Esc>")
+  child.lua("vim.wait(100)")
+  eq(#msgs(), 1)
+  eq(msgs()[1]:find("try A instead of $a", 1, true) ~= nil, true)
+end
+
+T["a mute works with stats = false and is loaded by enable()"] = function()
+  child.lua("require('sensei').setup({ enabled = false, stats = false })")
+  -- Written as another instance would, behind this one's back.
+  child.lua([[
+    local file = require("sensei.mute").path()
+    vim.fn.mkdir(vim.fs.dirname(file), "p")
+    vim.fn.writefile({ vim.json.encode({ version = 1, muted = { repeat_j = true } }) }, file)
+  ]])
+  child.lua("require('sensei').enable()")
+  child.type_keys("jjjjjl")
+  child.lua("vim.wait(100)")
+  eq(msgs(), {})
+end
+
 return T

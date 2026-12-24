@@ -81,6 +81,13 @@ local function check_jump()
   end
 end
 
+local function check_mutes()
+  local ids = require("sensei.mute").list()
+  if #ids > 0 then
+    vim.health.info("muted hints: " .. table.concat(ids, ", "))
+  end
+end
+
 function M.check()
   vim.health.start("sensei")
   if not check_version() then
@@ -89,6 +96,7 @@ function M.check()
   check_capture()
   check_config()
   check_stats()
+  check_mutes()
   check_jump()
 end
 

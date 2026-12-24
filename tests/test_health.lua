@@ -75,6 +75,11 @@ T["lists disabled rules and turned off features"] = function()
   eq(has(lines, "info", "jump plugin hints are turned off"), true)
 end
 
+T["lists muted hints"] = function()
+  child.lua("require('sensei.mute').set('seq_xi', true); require('sensei.mute').set('seq_hx', true)")
+  eq(has(report(), "info", "muted hints: seq_hx, seq_xi"), true)
+end
+
 T["warns about a capture error"] = function()
   child.lua("require('sensei.capture').last_error = function() return 'boom' end")
   eq(has(report(), "warn", "key capture failed: boom"), true)

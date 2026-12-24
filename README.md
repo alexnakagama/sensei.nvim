@@ -71,6 +71,13 @@ Nothing is observed until you call `setup()` or run `:Sensei enable`.
 | `:Sensei reset`    | Delete all stats and progress, in memory and on disk |
 | `:Sensei practice` | Start a practice round in a new tab                  |
 | `:Sensei learn`    | Suggest a command you hardly ever use                |
+| `:Sensei why`      | Explain the last hint shown (`q` closes it)          |
+| `:Sensei mute`     | Silence one hint for good, by default the last one   |
+| `:Sensei unmute`   | Show a muted hint again, or list the muted ones      |
+
+`mute` and `unmute` take an optional hint id, which `:Sensei why` shows. A mute covers every
+variant of its id: muting `visual_object` silences `viwd`, `vawc` and the rest. A muted hint keeps
+its adoption score and stays in practice rounds.
 
 ## Hints
 
@@ -279,6 +286,9 @@ for the newest 8 weeks you used sensei. Nothing is sent anywhere.
 
 Set `stats = false` to record nothing, or run `:Sensei reset` to delete the file.
 
+Muted hint ids are kept in `stdpath("data")/sensei/mutes.json`, also with `stats = false`, and
+`:Sensei reset` leaves them.
+
 ## Lua API
 
 ```lua
@@ -291,6 +301,9 @@ sensei.stats()
 sensei.reset_stats()
 sensei.practice()
 sensei.learn()
+sensei.why()
+sensei.mute(id)   -- id is optional
+sensei.unmute(id) -- id is optional
 ```
 
 ## Development

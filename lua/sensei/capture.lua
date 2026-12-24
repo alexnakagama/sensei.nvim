@@ -1,6 +1,7 @@
 local config = require("sensei.config")
 local insert = require("sensei.insert")
 local jump = require("sensei.jump")
+local mute = require("sensei.mute")
 local parser = require("sensei.parser")
 local progress = require("sensei.progress")
 local rules = require("sensei.rules")
@@ -46,6 +47,10 @@ end
 ---motion is looked up at once, before the key that ended the run acts.
 local function hint(rule, result, mark, opts, adaptive)
   local id = rule.hint_id(result)
+  -- Before progress, so a muted hint keeps its score.
+  if mute.is_muted(id) then
+    return
+  end
   local scale = 1
   if adaptive then
     scale = progress.miss(id)

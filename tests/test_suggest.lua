@@ -115,4 +115,22 @@ T["reset clears the gap"] = function()
   eq(suggest.emit("other", "b"), true)
 end
 
+T["remembers the last shown hint without the prefix"] = function()
+  eq(suggest.last_hint(), nil)
+  suggest.emit("jk", function()
+    return "try 5j"
+  end)
+  vim.wait(100, function()
+    return #notes > 0
+  end)
+  eq(suggest.last_hint(), { id = "jk", text = "try 5j" })
+
+  eq(suggest.emit("jk", "again"), false)
+  vim.wait(20)
+  eq(suggest.last_hint(), { id = "jk", text = "try 5j" })
+
+  suggest.reset()
+  eq(suggest.last_hint(), nil)
+end
+
 return T
